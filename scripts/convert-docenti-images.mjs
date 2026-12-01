@@ -32,13 +32,11 @@ const FILE_TO_SLUG = {
   "sandrobartolomei.png": "sandro-bartolomei",
   "tommasomazzia.png": "tommaso-mazzia",
   // 31-04 batch
-  "annadesi.png": "anna-desi",
   "rosalbaromano.png": "rosalba-romano",
   "piattitennis.png": "piatti-tennis-center",
   "ettoredellacasa.png": "enrico-dellacasa", // filename typo: maps to Enrico Della Casa
   "ettoremendicino.png": "ettore-mendicino",
   "giacomozennaro.png": "giacomo-zennaro",
-  "gionataraffaelli.png": "gionata-raffaelli",
   "ivanivanov.png": "ivan-ivanov",
   // ivanpellizzari.png superseded by 03-07/IvanPellizzari-edit2.png
   "lucacollino.png": "luca-collino",

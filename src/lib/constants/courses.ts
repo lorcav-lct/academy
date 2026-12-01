@@ -144,8 +144,6 @@ export const COURSES: Course[] = [
       "rosalba-romano",
       "simone-doti",
       "margherita-fonsato",
-      "gionata-raffaelli",
-      "anna-desi",
       "alex-lodovisi",
       "fabrizio-bramati",
       "ettore-mendicino",
