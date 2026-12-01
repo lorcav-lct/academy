@@ -154,7 +154,7 @@ export const PROGRAM_BLOCKS: ProgramBlock[] = [
       },
       {
         title: "Fare impresa oggi: strumenti e strategie per distinguersi",
-        teacherSlugs: ["gionata-raffaelli", "anna-desi", "alex-lodovisi"],
+        teacherSlugs: ["alex-lodovisi"],
       },
     ],
   },

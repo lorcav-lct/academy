@@ -18,7 +18,7 @@ const SEO_DESC: Record<string, string> = {
   strength:
     "Strength & Conditioning, tecnica con bilanciere, sprint e potenza, periodizzazione e preparazione atletica per atleti e operatori tattici. Blocco II del percorso Lacertosus Academy — 2 weekend con 7 docenti.",
   science:
-    "Recupero, nutrizione applicata alla performance, psicologia del movimento, attività fisica e malattie neurodegenerative, business e branding del fitness. Blocco III del percorso Lacertosus Academy — 2 weekend con 12 docenti.",
+    "Recupero, nutrizione applicata alla performance, psicologia del movimento, attività fisica e malattie neurodegenerative, business e branding del fitness. Blocco III del percorso Lacertosus Academy — 2 weekend con 11 docenti.",
 };
 
 export async function generateMetadata({
