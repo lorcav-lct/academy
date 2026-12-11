@@ -1,0 +1,303 @@
+/**
+ * Academy calendar — normalized events derived from courses.ts (blocks),
+ * FIPE_SESSIONS and workshops.ts (masterclasses). Never duplicate dates here:
+ * the source strings stay in their files, this module only parses them.
+ *
+ * Course/FIPE dates carry no year ("11-12 Settembre"): the year comes from the
+ * cohort (Sep–Dec = start year, Jan–Aug = next year). Day-level dates in the
+ * source files are the 2026/27 ones (Cohort 01); later cohorts reuse them
+ * shifted by 364 days (same weekday) and are flagged `provisional`.
+ */
+import { COURSES, FIPE_SESSIONS } from "./courses";
+import { COHORTS, EDITION, type Cohort } from "./edition";
+import {
+  MASTERCLASS_LOCATION,
+  PUBLIC_WORKSHOPS,
+  type Workshop,
+} from "./workshops";
+
+export type CalendarEventType = "block" | "fipe" | "masterclass";
+
+export interface CalendarEvent {
+  /** Stable id: `${cohort}-${slug}-${n}`, also the in-page anchor. */
+  id: string;
+  type: CalendarEventType;
+  /** Product slug the event belongs to (ticket `course_id`). */
+  slug: string;
+  title: string;
+  /** Second line, e.g. "Weekend 1 di 2" or the teachers. */
+  subtitle: string;
+  /** ISO yyyy-mm-dd, inclusive. */
+  start: string;
+  end: string;
+  /** Time slots when known (masterclasses only, from workshops.ts). */
+  schedule?: string[];
+  /** Venue when known; blocks/FIPE venues are communicated to enrollees. */
+  location?: string;
+  href: string;
+  /** Cohort number for blocks/FIPE; masterclasses are open to everyone. */
+  cohort: string;
+  provisional: boolean;
+}
+
+export const EVENT_TYPE_LABEL: Record<CalendarEventType, string> = {
+  block: "Blocco",
+  fipe: "FIPE",
+  masterclass: "Masterclass",
+};
+
+const MONTHS = [
+  "gennaio",
+  "febbraio",
+  "marzo",
+  "aprile",
+  "maggio",
+  "giugno",
+  "luglio",
+  "agosto",
+  "settembre",
+  "ottobre",
+  "novembre",
+  "dicembre",
+];
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const iso = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
+
+/** Parse an ISO date as a UTC midnight Date (no timezone drift). */
+export const toDate = (isoDate: string) => new Date(`${isoDate}T00:00:00Z`);
+
+function shiftIso(isoDate: string, days: number): string {
+  const d = toDate(isoDate);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** First academic year in the source data (Cohort 01 starts in 2026). */
+const SOURCE_START_YEAR = 2026;
+/** 52 weeks: keeps the weekday when moving dates to a later cohort. */
+const YEAR_SHIFT_DAYS = 364;
+
+/** "11-12 Settembre" → [start, end] ISO within the academic year. */
+function parseRange(label: string, startYear: number): [string, string] | null {
+  const m = label
+    .trim()
+    .match(/^(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?\s+(\p{L}+)/u);
+  if (!m) return null;
+  const month = MONTHS.indexOf(m[3].toLowerCase()) + 1;
+  if (month === 0) return null;
+  const year = month >= 9 ? startYear : startYear + 1;
+  const d1 = Number(m[1]);
+  const d2 = m[2] ? Number(m[2]) : d1;
+  return [iso(year, month, d1), iso(year, month, d2)];
+}
+
+/** "Sabato 19 Settembre 2026" → ISO, or null for "Da definire". */
+function parseFullDate(label: string): string | null {
+  const m = label.match(/(\d{1,2})\s+(\p{L}+)\s+(\d{4})/u);
+  if (!m) return null;
+  const month = MONTHS.indexOf(m[2].toLowerCase()) + 1;
+  if (month === 0) return null;
+  return iso(Number(m[3]), month, Number(m[1]));
+}
+
+function cohortStartYear(c: Cohort): number {
+  return Number(c.label.slice(0, 4));
+}
+
+function cohortEvents(c: Cohort): CalendarEvent[] {
+  const startYear = cohortStartYear(c);
+  const shift = (startYear - SOURCE_START_YEAR) * YEAR_SHIFT_DAYS;
+  const provisional = shift !== 0;
+  const events: CalendarEvent[] = [];
+
+  const push = (
+    e: Omit<CalendarEvent, "id" | "cohort" | "provisional" | "start" | "end">,
+    range: [string, string],
+    n: number,
+  ) =>
+    events.push({
+      ...e,
+      id: `${c.number}-${e.slug}-${n}`,
+      cohort: c.number,
+      provisional,
+      start: shiftIso(range[0], shift),
+      end: shiftIso(range[1], shift),
+    });
+
+  for (const b of COURSES.filter((x) => x.type === "block")) {
+    b.dates.forEach((label, i) => {
+      const range = parseRange(label, SOURCE_START_YEAR);
+      if (!range) return;
+      push(
+        {
+          type: "block",
+          slug: b.slug,
+          title: b.blockName,
+          subtitle: `${b.area} · Weekend ${i + 1} di ${b.dates.length}`,
+          href: `/percorso/${b.slug}`,
+        },
+        range,
+        i + 1,
+      );
+    });
+  }
+
+  FIPE_SESSIONS.forEach((f, idx) => {
+    f.dates.forEach((label, i) => {
+      const range = parseRange(label, SOURCE_START_YEAR);
+      if (!range) return;
+      push(
+        {
+          type: "fipe",
+          slug: f.slug,
+          title: f.title,
+          subtitle: `Personal Trainer FIPE · Sessione ${idx + 1} di ${FIPE_SESSIONS.length}`,
+          href: "/percorso/fipe-personal-trainer",
+        },
+        range,
+        i + 1,
+      );
+    });
+  });
+
+  return events;
+}
+
+/** Calendar event of one masterclass, null while its date is undefined. */
+export function masterclassEvent(w: Workshop): CalendarEvent | null {
+  const day = parseFullDate(w.date);
+  if (!day || w.tbd) return null;
+  return {
+    id: `mc-${w.slug}`,
+    type: "masterclass",
+    slug: w.slug,
+    title: w.title,
+    subtitle: w.trainerLabel,
+    start: day,
+    end: day,
+    schedule: w.schedule,
+    location: MASTERCLASS_LOCATION,
+    href: `/masterclass/${w.slug}`,
+    cohort: "01",
+    provisional: false,
+  };
+}
+
+/** Dated public masterclasses (2026/27 season). */
+function masterclassEvents(): CalendarEvent[] {
+  return PUBLIC_WORKSHOPS.flatMap((w) => {
+    const e = masterclassEvent(w);
+    return e ? [e] : [];
+  });
+}
+
+/** Masterclasses announced without a date yet. */
+export function undatedMasterclasses() {
+  return PUBLIC_WORKSHOPS.filter((w) => w.tbd || !parseFullDate(w.date));
+}
+
+/** All events of one edition, chronological. */
+export function getCalendar(cohortNumber: string): CalendarEvent[] {
+  const cohort = COHORTS.find((c) => c.number === cohortNumber);
+  if (!cohort) return [];
+  const events = cohortEvents(cohort);
+  // Masterclass dates exist only for the season in the source data.
+  if (cohortStartYear(cohort) === SOURCE_START_YEAR) {
+    events.push(...masterclassEvents());
+  }
+  return events.sort((a, b) => a.start.localeCompare(b.start));
+}
+
+/** The edition running today (enrollees first), else the one on sale. */
+export function runningCohort(today: string): Cohort {
+  return (
+    COHORTS.find((c) => getCalendar(c.number).some((e) => e.end >= today)) ??
+    EDITION
+  );
+}
+
+/** Product slugs (ticket course_id) → event slugs they give access to. */
+export function accessibleEventSlugs(productSlugs: string[]): Set<string> {
+  const blocks = COURSES.filter((c) => c.type === "block").map((c) => c.slug);
+  const fipe = FIPE_SESSIONS.map((f) => f.slug);
+  const out = new Set<string>();
+  for (const slug of productSlugs) {
+    if (slug === "start") blocks.forEach((b) => out.add(b));
+    else if (slug === "pro" || slug === "elite") {
+      blocks.forEach((b) => out.add(b));
+      fipe.forEach((f) => out.add(f));
+    } else if (
+      slug === "certificazione-fipe" ||
+      slug === "fipe-personal-trainer"
+    ) {
+      fipe.forEach((f) => out.add(f));
+    } else out.add(slug);
+  }
+  return out;
+}
+
+export type EventStatus = "past" | "live" | "upcoming";
+
+export function eventStatus(e: CalendarEvent, todayIso: string): EventStatus {
+  if (e.end < todayIso) return "past";
+  if (e.start <= todayIso) return "live";
+  return "upcoming";
+}
+
+/** Whole days from today to the event start (0 = today). */
+export function daysUntil(e: CalendarEvent, todayIso: string): number {
+  return Math.round(
+    (toDate(e.start).getTime() - toDate(todayIso).getTime()) / 86_400_000,
+  );
+}
+
+/** Today in Italy as ISO yyyy-mm-dd (server may run in UTC). */
+export function todayInRome(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Rome",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
+const fmt = (opts: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat("it-IT", { timeZone: "UTC", ...opts });
+const fmtWeekday = fmt({ weekday: "short" });
+const fmtMonthShort = fmt({ month: "short" });
+const fmtMonthYear = fmt({ month: "long", year: "numeric" });
+const fmtDayMonth = fmt({ day: "numeric", month: "long" });
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Display parts for a date tile: "11–12", "dic", "ven–sab". */
+export function dateParts(e: CalendarEvent) {
+  const a = toDate(e.start);
+  const b = toDate(e.end);
+  const single = e.start === e.end;
+  return {
+    days: single ? `${a.getUTCDate()}` : `${a.getUTCDate()}–${b.getUTCDate()}`,
+    month: fmtMonthShort.format(a).replace(".", ""),
+    weekdays: single
+      ? fmtWeekday.format(a)
+      : `${fmtWeekday.format(a)}–${fmtWeekday.format(b)}`,
+  };
+}
+
+/** "11–12 dicembre 2026" (same-month ranges only, as in the data). */
+export function dateLabel(e: CalendarEvent): string {
+  const a = toDate(e.start);
+  const year = a.getUTCFullYear();
+  if (e.start === e.end) return `${fmtDayMonth.format(a)} ${year}`;
+  const b = toDate(e.end);
+  return `${a.getUTCDate()}–${fmtDayMonth.format(b)} ${year}`;
+}
+
+/** "Dicembre 2026" — month bucket key + label. */
+export function monthKey(isoDate: string) {
+  return isoDate.slice(0, 7);
+}
+export function monthLabel(key: string) {
+  return cap(fmtMonthYear.format(toDate(`${key}-01`)));
+}

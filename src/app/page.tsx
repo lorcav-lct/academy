@@ -1,38 +1,29 @@
-import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { DEFAULT_HERO_SLIDES } from "@/lib/constants/hero-slides";
-import { HeroSection } from "@/components/home/hero-section";
-import { WhyLacertosus } from "@/components/home/why-lacertosus";
-import { PackPreview } from "@/components/home/pack-preview";
-import { PathOverview } from "@/components/home/path-overview";
-import { FaqSection } from "@/components/home/faq-section";
+import { CONTAINER } from "@/components/v27/ui";
+import { Hero } from "@/components/v27/home/hero";
+import { AccountBand } from "@/components/v27/home/account-band";
+import { SectorCompare } from "@/components/v27/home/sector-compare";
+import { Certs, CohortBanner } from "@/components/v27/home/certs-cohort";
+import { Mentors, Packs } from "@/components/v27/home/mentors-packs";
+import { StoriesSection } from "@/components/v27/home/stories-section";
+import { Curriculum, Faq } from "@/components/v27/home/curriculum-faq";
 
-export default async function HomePage() {
-  /* Fetch hero slides from DB, fall back to static defaults */
-  let slides = DEFAULT_HERO_SLIDES;
-  try {
-    const supabase = await createServerSupabaseClient();
-    const { data } = await supabase
-      .from("hero_slides")
-      .select("*")
-      .eq("active", true)
-      .order("sort_order", { ascending: true });
-    if (data && data.length > 0) slides = data;
-  } catch {
-    /* table not yet migrated — use defaults */
-  }
-
+/** Home — Academy 2027 redesign (design/home-2027/03-edtech.html). Cohort-agnostic. */
+export default function HomePage() {
   return (
-    <>
-      {/* #1  Hero */}
-      <HeroSection slides={slides} />
-      {/* #2  Perché Lacertosus + Prima Edizione (unificate) */}
-      <WhyLacertosus />
-      {/* #4  Pack / Pricing */}
-      <PackPreview />
-      {/* #5  I 3 Blocchi Formativi */}
-      <PathOverview />
-      {/* #6  FAQ */}
-      <FaqSection />
-    </>
+    <div data-design="v27" className="text-v27-ink">
+      <Hero />
+      <div className={CONTAINER}>
+        <SectorCompare />
+        <StoriesSection />
+        <AccountBand>
+          <CohortBanner attached />
+        </AccountBand>
+        <Certs />
+        <Mentors />
+        <Packs />
+        <Curriculum />
+        <Faq />
+      </div>
+    </div>
   );
 }

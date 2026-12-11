@@ -3,23 +3,24 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { GradientText } from "@/components/shared/gradient-text";
 import {
   formatEUR,
   formatDate,
   getProductLabel,
   getProductSubtitle,
   ORDER_STATUS_LABEL,
-  ORDER_STATUS_TONE,
 } from "@/lib/utils/account";
 import { getProductBySlug, DEPOSIT_PRICE_CENTS } from "@/lib/constants/packs";
+import { ArrowRight, Check, Copy, QrCode, Receipt } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { buttonClass, ICON, Mark } from "@/components/v27/ui";
 import {
-  IconArrowRight,
-  IconBag,
-  IconTicket,
-  IconCopy,
-  IconCheck,
-} from "../_components/icons";
+  AccountHeader,
+  EmptyState,
+  LoadingState,
+  pillClass,
+  StatusTag,
+} from "@/components/v27/panel-ui";
 
 interface Order {
   id: string;
@@ -249,170 +250,187 @@ export default function AccountOrdersPage() {
   }, [orders, filter]);
 
   if (loading) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="animate-pulse text-sm tracking-wider text-academy-gray-500 uppercase">
-          Caricamento ordini...
-        </div>
-      </div>
-    );
+    return <LoadingState label="Caricamento ordini…" />;
   }
 
   return (
-    <div className="space-y-6">
-      <header>
-        <p className="mb-2 text-[11px] font-bold tracking-[0.3em] text-academy-orange uppercase">
-          Storico
-        </p>
-        <h1 className="text-3xl font-black text-academy-gray-800 md:text-4xl">
-          I miei <GradientText>Ordini</GradientText>
-        </h1>
-        <p className="mt-2 text-sm text-academy-gray-500">
-          Tutti gli acquisti effettuati su Lacertosus Academy.
-        </p>
-      </header>
+    <div className="grid min-w-0 gap-6">
+      <AccountHeader
+        eyebrow="Storico"
+        title={
+          <>
+            I miei <Mark>ordini.</Mark>
+          </>
+        }
+        lead="Tutti gli acquisti effettuati su Lacertosus Academy."
+      />
 
       {orders.length === 0 ? (
-        <EmptyState />
+        <div className="rounded-v27-card bg-v27-surface shadow-v27-ring">
+          <EmptyState
+            icon={Receipt}
+            title="Nessun ordine ancora"
+            description="Acquista un pack o una masterclass per iniziare il tuo percorso formativo."
+            ctaLabel="Esplora i Pack"
+            ctaHref="/pack"
+          />
+        </div>
       ) : (
         <>
-          {/* Filters — sticky orizzontale */}
-          <div className="-mx-[5%] overflow-x-auto px-[5%] md:mx-0 md:px-0">
-            <div className="flex gap-2 pb-1">
-              {FILTERS.map((f) => {
-                const active = filter === f.id;
-                const count = counts[f.id];
-                return (
-                  <button
-                    key={f.id}
-                    onClick={() => setFilter(f.id)}
-                    className={`flex shrink-0 items-center gap-2 border px-4 py-2 text-[12px] font-bold tracking-wider uppercase transition-all ${
-                      active
-                        ? "border-academy-orange/40 bg-academy-orange/10 text-academy-orange"
-                        : "border-black/[0.08] bg-white text-academy-gray-600 hover:text-academy-gray-800"
-                    }`}
+          <div
+            role="group"
+            aria-label="Filtra ordini"
+            className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
+          >
+            {FILTERS.map((f) => {
+              const active = filter === f.id;
+              return (
+                <button
+                  key={f.id}
+                  onClick={() => setFilter(f.id)}
+                  aria-pressed={active}
+                  className={cn(
+                    "inline-flex h-10 flex-none items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors",
+                    active
+                      ? "bg-v27-ink text-white"
+                      : "bg-v27-surface shadow-v27-ring hover:bg-v27-peach",
+                  )}
+                >
+                  {f.label}
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 text-xs tabular-nums",
+                      active ? "bg-white/15" : "bg-v27-canvas text-v27-muted",
+                    )}
                   >
-                    {f.label}
-                    <span
-                      className={`px-1.5 text-[10px] tabular-nums ${
-                        active
-                          ? "bg-academy-orange/20"
-                          : "bg-black/[0.04] text-academy-gray-500"
-                      }`}
-                    >
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+                    {counts[f.id]}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
-          {/* Orders list */}
           {filtered.length === 0 ? (
-            <div className="border border-black/[0.08] bg-white p-10 text-center shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-              <p className="text-sm text-academy-gray-500">
-                Nessun ordine in questa categoria.
-              </p>
-            </div>
+            <p className="rounded-v27-card bg-v27-surface p-10 text-center text-sm text-v27-muted shadow-v27-ring">
+              Nessun ordine in questa categoria.
+            </p>
           ) : (
-            <ul className="space-y-3">
+            <ul className="grid gap-3">
               {filtered.map((order) => {
                 const ticket = ticketMap[order.id];
                 const depositPending = isDepositPending(order);
-                const tone = depositPending
-                  ? ORDER_STATUS_TONE.pending
-                  : ORDER_STATUS_TONE[order.status];
                 const statusLabel = depositPending
                   ? "Caparra versata"
                   : ORDER_STATUS_LABEL[order.status];
                 return (
                   <li
                     key={order.id}
-                    className="border border-black/[0.08] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all hover:border-academy-orange/30 hover:shadow-[0_4px_16px_rgba(0,0,0,0.05)]"
+                    className={cn(
+                      "rounded-v27-card bg-v27-surface p-5 shadow-v27-ring sm:p-6",
+                      depositPending && "ring-2 ring-v27-orange",
+                    )}
                   >
-                    <div className="grid gap-4 p-5 md:grid-cols-[1fr_auto] md:items-center">
+                    <div className="grid gap-5 md:grid-cols-[1fr_auto] md:items-start">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="truncate text-base font-bold text-academy-gray-800">
+                          <h2 className="font-grotesk text-xl font-semibold tracking-[-0.01em]">
                             {order.payment_plan === "deposit"
                               ? `Caparra · ${getProductLabel(order.pack_id)}`
                               : getProductLabel(order.pack_id)}
-                          </h3>
-                          <span
-                            className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase ${tone.bg} ${tone.text}`}
-                          >
-                            <span className={`h-1.5 w-1.5 ${tone.dot}`} />
-                            {statusLabel}
-                          </span>
+                          </h2>
+                          <StatusTag
+                            status={depositPending ? "pending" : order.status}
+                            label={statusLabel}
+                          />
                         </div>
-
                         {getProductSubtitle(order.pack_id) && (
-                          <p className="mt-1 text-[13px] text-academy-gray-500">
+                          <p className="mt-1 text-sm text-v27-muted">
                             {getProductSubtitle(order.pack_id)}
                           </p>
                         )}
 
-                        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12px]">
-                          <span className="flex items-center gap-1.5">
-                            <span className="text-academy-gray-400">Data</span>
-                            <span className="font-semibold text-academy-gray-700 tabular-nums">
+                        <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                          <div>
+                            <dt className="text-xs text-v27-muted">Data</dt>
+                            <dd className="font-medium tabular-nums">
                               {formatDate(order.created_at)}
-                            </span>
-                          </span>
-
-                          <span className="flex items-center gap-1.5">
-                            <span className="text-academy-gray-400">
-                              Importo
-                            </span>
-                            <span className="font-bold text-academy-orange tabular-nums">
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-xs text-v27-muted">Importo</dt>
+                            <dd className="font-semibold tabular-nums">
                               {order.amount_cents > 0
                                 ? formatEUR(order.amount_cents)
                                 : "—"}
-                            </span>
-                          </span>
-
-                          <button
-                            onClick={() => copyId(order.id)}
-                            className="group flex items-center gap-1.5 font-mono text-[11px] text-academy-gray-500 transition-colors hover:text-academy-orange"
-                            title="Copia ID ordine"
-                          >
-                            <span className="text-academy-gray-400">ID</span>
-                            <span>#{order.id.slice(0, 12)}</span>
-                            {copied === order.id ? (
-                              <IconCheck className="h-3 w-3 text-emerald-600" />
-                            ) : (
-                              <IconCopy className="h-3 w-3 opacity-60 group-hover:opacity-100" />
-                            )}
-                          </button>
-                        </div>
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-xs text-v27-muted">
+                              ID ordine
+                            </dt>
+                            <dd>
+                              <button
+                                onClick={() => copyId(order.id)}
+                                className="inline-flex items-center gap-1.5 font-mono text-[13px] text-v27-muted hover:text-v27-ink"
+                                aria-label="Copia ID ordine"
+                              >
+                                #{order.id.slice(0, 12)}
+                                {copied === order.id ? (
+                                  <Check
+                                    size={13}
+                                    strokeWidth={2.5}
+                                    className="text-emerald-600"
+                                    aria-hidden
+                                  />
+                                ) : (
+                                  <Copy
+                                    size={13}
+                                    strokeWidth={2.25}
+                                    aria-hidden
+                                  />
+                                )}
+                              </button>
+                            </dd>
+                          </div>
+                        </dl>
 
                         {depositPending && order.deposit_promo_code && (
-                          <div className="mt-3 flex flex-wrap items-center gap-2 border border-academy-orange/30 bg-academy-orange/[0.06] px-3 py-2">
-                            <span className="text-[10px] font-bold tracking-wider text-academy-gray-500 uppercase">
+                          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-v27-peach px-4 py-3 text-sm">
+                            <span className="text-xs font-medium text-v27-muted">
                               Sconto saldo
                             </span>
                             <button
                               onClick={() => copyId(order.deposit_promo_code!)}
-                              className="group flex items-center gap-1.5 font-mono text-[12px] font-bold text-academy-orange"
-                              title="Copia codice sconto"
+                              className="inline-flex items-center gap-1.5 font-mono font-semibold text-v27-orange-ink"
+                              aria-label="Copia codice sconto"
                             >
-                              <span>{order.deposit_promo_code}</span>
+                              {order.deposit_promo_code}
                               {copied === order.deposit_promo_code ? (
-                                <IconCheck className="h-3 w-3 text-emerald-600" />
+                                <Check
+                                  size={13}
+                                  strokeWidth={2.5}
+                                  className="text-emerald-600"
+                                  aria-hidden
+                                />
                               ) : (
-                                <IconCopy className="h-3 w-3 opacity-60 group-hover:opacity-100" />
+                                <Copy
+                                  size={13}
+                                  strokeWidth={2.25}
+                                  aria-hidden
+                                />
                               )}
                             </button>
-                            <span className="text-[11px] text-academy-gray-500">
+                            <span className="text-xs text-v27-muted">
                               −500€ · si applica da solo al saldo
                             </span>
                           </div>
                         )}
 
                         {depositPending && order.agreed_total_cents != null && (
-                          <p className="mt-3 border border-emerald-500/30 bg-emerald-50 px-3 py-2 text-[11px] text-emerald-800">
-                            <span className="font-bold">Prezzo concordato</span>{" "}
+                          <p className="mt-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+                            <span className="font-semibold">
+                              Prezzo concordato
+                            </span>{" "}
                             {formatEUR(order.agreed_total_cents)} · caparra{" "}
                             {formatEUR(DEPOSIT_PRICE_CENTS)} già versata, resta{" "}
                             {formatEUR(balanceCents(order))}
@@ -425,14 +443,14 @@ export default function AccountOrdersPage() {
                         {depositPending && order.agreed_total_cents == null && (
                           <div className="mt-3">
                             {appliedCode[order.id] ? (
-                              <div className="flex flex-wrap items-center gap-2 border border-emerald-500/30 bg-emerald-50 px-3 py-2">
-                                <span className="text-[10px] font-bold tracking-wider text-emerald-700 uppercase">
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+                                <span className="text-xs font-medium">
                                   Codice applicato
                                 </span>
-                                <span className="font-mono text-[12px] font-bold text-emerald-800">
+                                <span className="font-mono font-semibold">
                                   {appliedCode[order.id].code}
                                 </span>
-                                <span className="text-[11px] text-emerald-800">
+                                <span>
                                   saldo{" "}
                                   {formatEUR(
                                     appliedCode[order.id].balanceCents,
@@ -440,7 +458,7 @@ export default function AccountOrdersPage() {
                                 </span>
                                 <button
                                   onClick={() => removeCode(order.id)}
-                                  className="text-[11px] text-academy-gray-500 underline hover:text-academy-gray-800"
+                                  className="text-xs text-v27-muted underline hover:text-v27-ink"
                                 >
                                   rimuovi
                                 </button>
@@ -449,7 +467,7 @@ export default function AccountOrdersPage() {
                               <div className="flex flex-wrap items-center gap-2">
                                 <label
                                   htmlFor={`code-${order.id}`}
-                                  className="text-[10px] font-bold tracking-wider text-academy-gray-500 uppercase"
+                                  className="text-xs font-medium text-v27-muted"
                                 >
                                   Codice sconto
                                 </label>
@@ -466,7 +484,7 @@ export default function AccountOrdersPage() {
                                     if (e.key === "Enter") applyCode(order.id);
                                   }}
                                   placeholder="Codice del consulente"
-                                  className="w-44 border border-black/[0.12] bg-white px-2.5 py-1.5 font-mono text-[12px] uppercase placeholder:font-sans placeholder:text-academy-gray-400 focus:border-academy-orange focus:outline-none"
+                                  className="h-9 w-48 rounded-full bg-v27-canvas px-4 font-mono text-[13px] uppercase shadow-v27-ring outline-none placeholder:font-sans placeholder:normal-case placeholder:text-v27-muted focus:ring-2 focus:ring-v27-orange"
                                 />
                                 <button
                                   onClick={() => applyCode(order.id)}
@@ -474,14 +492,17 @@ export default function AccountOrdersPage() {
                                     validating === order.id ||
                                     !(codeInput[order.id] ?? "").trim()
                                   }
-                                  className="border border-academy-orange/40 px-3 py-1.5 text-[11px] font-bold tracking-wider text-academy-orange uppercase transition-colors hover:bg-academy-orange/10 disabled:opacity-40"
+                                  className={pillClass("ink")}
                                 >
-                                  {validating === order.id ? "..." : "Applica"}
+                                  {validating === order.id ? "…" : "Applica"}
                                 </button>
                               </div>
                             )}
                             {codeError[order.id] && (
-                              <p className="mt-1.5 text-[11px] text-red-600">
+                              <p
+                                role="alert"
+                                className="mt-1.5 text-sm text-red-600"
+                              >
                                 {codeError[order.id]}
                               </p>
                             )}
@@ -494,10 +515,13 @@ export default function AccountOrdersPage() {
                           <button
                             disabled={completing === order.id}
                             onClick={() => handleCompleteDeposit(order.id)}
-                            className="flex items-center gap-1.5 bg-academy-orange px-4 py-2.5 text-[11px] font-bold tracking-wider text-white uppercase transition-all hover:brightness-110 disabled:opacity-50"
+                            className={buttonClass(
+                              "orange",
+                              "disabled:opacity-50",
+                            )}
                           >
                             {completing === order.id ? (
-                              "..."
+                              "Un attimo…"
                             ) : (
                               <>
                                 Completa il saldo ·{" "}
@@ -505,7 +529,7 @@ export default function AccountOrdersPage() {
                                   appliedCode[order.id]?.balanceCents ??
                                     balanceCents(order),
                                 )}
-                                <IconArrowRight className="h-3.5 w-3.5" />
+                                <ArrowRight {...ICON} />
                               </>
                             )}
                           </button>
@@ -515,14 +539,16 @@ export default function AccountOrdersPage() {
                           <button
                             disabled={resuming === order.id}
                             onClick={() => handleResume(order.id)}
-                            className="flex items-center gap-1.5 bg-academy-orange px-4 py-2.5 text-[11px] font-bold tracking-wider text-white uppercase transition-all hover:brightness-110 disabled:opacity-50"
+                            className={buttonClass(
+                              "orange",
+                              "disabled:opacity-50",
+                            )}
                           >
                             {resuming === order.id ? (
-                              "..."
+                              "Un attimo…"
                             ) : (
                               <>
-                                Riprendi pagamento
-                                <IconArrowRight className="h-3.5 w-3.5" />
+                                Riprendi pagamento <ArrowRight {...ICON} />
                               </>
                             )}
                           </button>
@@ -531,13 +557,11 @@ export default function AccountOrdersPage() {
                         {ticket && order.status === "paid" && (
                           <Link
                             href="/account/tickets"
-                            className={`flex items-center gap-1.5 border px-4 py-2.5 text-[11px] font-bold tracking-wider uppercase transition-all ${
-                              ticket.is_used
-                                ? "border-black/[0.08] bg-white text-academy-gray-500"
-                                : "border-emerald-500/30 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                            }`}
+                            className={pillClass(
+                              ticket.is_used ? "light" : "ink",
+                            )}
                           >
-                            <IconTicket className="h-3.5 w-3.5" />
+                            <QrCode size={14} strokeWidth={2.25} aria-hidden />
                             {ticket.is_used ? "Ticket usato" : "Vedi ticket"}
                           </Link>
                         )}
@@ -546,7 +570,7 @@ export default function AccountOrdersPage() {
                       {actionError?.orderId === order.id && (
                         <p
                           role="alert"
-                          className="border border-red-500/30 bg-red-50 px-3 py-2 text-[11px] leading-relaxed text-red-700 md:col-span-2"
+                          className="rounded-xl bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-700 md:col-span-2"
                         >
                           {actionError.message}
                         </p>
@@ -559,38 +583,6 @@ export default function AccountOrdersPage() {
           )}
         </>
       )}
-    </div>
-  );
-}
-
-function EmptyState() {
-  return (
-    <div className="flex flex-col items-center border border-black/[0.08] bg-white p-12 text-center shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-      <div className="mb-5 flex h-16 w-16 items-center justify-center bg-black/[0.04] text-academy-gray-500">
-        <IconBag className="h-8 w-8" />
-      </div>
-      <p className="text-base font-bold text-academy-gray-800">
-        Nessun ordine ancora
-      </p>
-      <p className="mt-1 max-w-sm text-sm text-academy-gray-500">
-        Acquista un pack o una masterclass per iniziare il tuo percorso
-        formativo.
-      </p>
-      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-        <Link
-          href="/pack"
-          className="inline-flex items-center gap-1.5 bg-academy-orange px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase hover:brightness-110"
-        >
-          Esplora i Pack
-          <IconArrowRight className="h-3.5 w-3.5" />
-        </Link>
-        <Link
-          href="/masterclass"
-          className="inline-flex items-center gap-1.5 border border-black/[0.1] bg-white px-5 py-2.5 text-xs font-bold tracking-wider text-academy-gray-700 uppercase hover:border-academy-orange/40 hover:text-academy-orange"
-        >
-          Masterclass
-        </Link>
-      </div>
     </div>
   );
 }

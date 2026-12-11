@@ -3,16 +3,26 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { GradientText } from "@/components/shared/gradient-text";
 import {
-  IconArrowRight,
-  IconBag,
-  IconScan,
-  IconLayout,
-  IconEuro,
-  IconCheck,
-  IconRefresh,
-} from "./_components/icons";
+  ArrowRight,
+  CircleCheck,
+  Clock,
+  Euro,
+  LayoutTemplate,
+  Receipt,
+  RefreshCw,
+  ScanLine,
+  type LucideIcon,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Mark } from "@/components/v27/ui";
+import {
+  AccountHeader,
+  Panel,
+  PanelLink,
+  pillClass,
+  StatusTag,
+} from "@/components/v27/panel-ui";
 
 interface Stats {
   totalOrders: number;
@@ -38,28 +48,6 @@ const ORDER_STATUS_LABEL: Record<string, string> = {
   paid: "Pagato",
   cancelled: "Annullato",
   refunded: "Rimborsato",
-};
-
-const ORDER_STATUS_TONE: Record<
-  string,
-  { dot: string; text: string; bg: string }
-> = {
-  pending: {
-    dot: "bg-amber-500",
-    text: "text-amber-700",
-    bg: "bg-amber-500/10",
-  },
-  paid: {
-    dot: "bg-emerald-500",
-    text: "text-emerald-700",
-    bg: "bg-emerald-500/10",
-  },
-  cancelled: { dot: "bg-red-500", text: "text-red-700", bg: "bg-red-500/10" },
-  refunded: {
-    dot: "bg-academy-gray-500",
-    text: "text-academy-gray-600",
-    bg: "bg-black/[0.04]",
-  },
 };
 
 function formatEUR(cents: number): string {
@@ -149,33 +137,32 @@ export default function AdminDashboard() {
       : 0;
 
   return (
-    <div className="space-y-6 lg:space-y-8">
-      {/* Header */}
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="mb-2 text-[11px] font-bold tracking-[0.3em] text-academy-orange uppercase">
-            Pannello amministrativo
-          </p>
-          <h1 className="text-3xl font-black text-academy-gray-800 md:text-4xl">
-            <GradientText>Admin</GradientText> Dashboard
-          </h1>
-          <p className="mt-2 text-sm text-academy-gray-500">
-            Panoramica ordini, ticket e gestione contenuti.
-          </p>
-        </div>
-        <button
-          onClick={refresh}
-          disabled={refreshing}
-          className="flex items-center gap-2 border border-black/[0.08] bg-white px-4 py-2.5 text-[12px] font-bold tracking-wider text-academy-gray-700 uppercase transition-colors hover:border-academy-orange/30 hover:text-academy-orange disabled:opacity-50"
-        >
-          <IconRefresh
-            className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
-          />
-          Aggiorna
-        </button>
-      </header>
+    <div className="grid min-w-0 gap-6 lg:gap-8">
+      <AccountHeader
+        eyebrow="Pannello amministrativo"
+        title={
+          <>
+            Admin <Mark>Dashboard.</Mark>
+          </>
+        }
+        lead="Panoramica ordini, ticket e gestione contenuti."
+        aside={
+          <button
+            onClick={refresh}
+            disabled={refreshing}
+            className={cn(pillClass("light"), "h-11")}
+          >
+            <RefreshCw
+              size={15}
+              strokeWidth={2.25}
+              className={refreshing ? "motion-safe:animate-spin" : ""}
+              aria-hidden
+            />
+            Aggiorna
+          </button>
+        }
+      />
 
-      {/* Stats */}
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Ordini totali"
@@ -203,21 +190,20 @@ export default function AdminDashboard() {
         />
       </section>
 
-      {/* Quick actions */}
       <section>
-        <h2 className="mb-3 text-[11px] font-bold tracking-[0.25em] text-academy-gray-500 uppercase">
+        <h2 className="mb-3 font-grotesk text-lg font-semibold">
           Azioni rapide
         </h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <ActionCard
             href="/admin/scanner"
-            icon={<IconScan className="h-5 w-5" />}
+            icon={ScanLine}
             title="Scanner QR"
             description="Check-in partecipanti tramite scansione del codice."
           />
           <ActionCard
             href="/admin/orders"
-            icon={<IconBag className="h-5 w-5" />}
+            icon={Receipt}
             title="Gestione ordini"
             description="Visualizza, filtra e gestisci gli ordini ricevuti."
             badge={
@@ -228,76 +214,60 @@ export default function AdminDashboard() {
           />
           <ActionCard
             href="/admin/contenuti"
-            icon={<IconLayout className="h-5 w-5" />}
+            icon={LayoutTemplate}
             title="Contenuti sito"
             description="Hero slides e CTA telefonica visibili sul sito."
           />
         </div>
       </section>
 
-      {/* Recent orders */}
-      <section className="border border-black/[0.08] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-        <div className="flex items-center justify-between border-b border-black/[0.06] px-6 py-4">
-          <h2 className="text-[11px] font-bold tracking-[0.25em] text-academy-gray-700 uppercase">
-            Ordini recenti
-          </h2>
-          <Link
-            href="/admin/orders"
-            className="flex items-center gap-1 text-[12px] font-bold tracking-wider text-academy-orange uppercase hover:underline"
-          >
-            Tutti
-            <IconArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-
+      <Panel
+        title="Ordini recenti"
+        action={<PanelLink href="/admin/orders">Tutti</PanelLink>}
+      >
         {loading ? (
-          <div className="px-6 py-12 text-center text-sm text-academy-gray-500">
-            Caricamento...
-          </div>
+          <p className="px-6 py-12 text-center text-sm text-v27-muted">
+            Caricamento…
+          </p>
         ) : recentOrders.length === 0 ? (
-          <div className="px-6 py-12 text-center text-sm text-academy-gray-500">
+          <p className="px-6 py-12 text-center text-sm text-v27-muted">
             Nessun ordine ancora.
-          </div>
+          </p>
         ) : (
-          <ul className="divide-y divide-black/[0.06]">
-            {recentOrders.map((order) => {
-              const tone = ORDER_STATUS_TONE[order.status];
-              return (
-                <li
-                  key={order.id}
-                  className="flex flex-wrap items-center gap-4 px-6 py-4 transition-colors hover:bg-black/[0.015]"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="truncate font-bold text-academy-gray-800">
-                        {order.billing_name || "—"}
-                      </p>
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase ${tone.bg} ${tone.text}`}
-                      >
-                        <span className={`h-1.5 w-1.5 ${tone.dot}`} />
-                        {ORDER_STATUS_LABEL[order.status]}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 truncate text-[12px] text-academy-gray-500">
-                      {order.billing_email}
-                      {order.pack_id ? ` · ${order.pack_id.toUpperCase()}` : ""}
+          <ul className="divide-y divide-v27-line">
+            {recentOrders.map((order) => (
+              <li
+                key={order.id}
+                className="flex flex-wrap items-center gap-4 px-5 py-4 sm:px-6"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="truncate font-semibold">
+                      {order.billing_name || "—"}
                     </p>
+                    <StatusTag
+                      status={order.status}
+                      label={ORDER_STATUS_LABEL[order.status]}
+                    />
                   </div>
-                  <div className="flex flex-col items-end gap-0.5 text-right">
-                    <span className="text-sm font-bold text-academy-gray-800 tabular-nums">
-                      {formatEUR(order.amount_cents)}
-                    </span>
-                    <span className="text-[11px] text-academy-gray-500 tabular-nums">
-                      {new Date(order.created_at).toLocaleDateString("it-IT")}
-                    </span>
-                  </div>
-                </li>
-              );
-            })}
+                  <p className="mt-0.5 truncate text-xs text-v27-muted">
+                    {order.billing_email}
+                    {order.pack_id ? ` · ${order.pack_id.toUpperCase()}` : ""}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm font-semibold tabular-nums">
+                    {formatEUR(order.amount_cents)}
+                  </p>
+                  <p className="text-xs text-v27-muted tabular-nums">
+                    {new Date(order.created_at).toLocaleDateString("it-IT")}
+                  </p>
+                </div>
+              </li>
+            ))}
           </ul>
         )}
-      </section>
+      </Panel>
     </div>
   );
 }
@@ -317,65 +287,68 @@ function StatCard({
   hint: string;
   tone: "neutral" | "success" | "accent" | "warn";
 }) {
-  const styles = {
-    neutral: {
-      wrap: "border-black/[0.08] bg-white",
-      value: "text-academy-gray-800",
-    },
-    success: {
-      wrap: "border-emerald-500/20 bg-gradient-to-br from-emerald-500/[0.06] to-white",
-      value: "text-emerald-700",
-    },
-    accent: {
-      wrap: "border-academy-orange/30 bg-gradient-to-br from-academy-orange/[0.06] to-white",
-      value: "text-academy-orange",
-    },
-    warn: {
-      wrap: "border-amber-500/30 bg-gradient-to-br from-amber-500/[0.06] to-white",
-      value: "text-amber-700",
-    },
-  }[tone];
-
   const Icon =
     tone === "accent"
-      ? IconEuro
+      ? Euro
       : tone === "success"
-        ? IconCheck
+        ? CircleCheck
         : tone === "warn"
-          ? IconBag
-          : IconBag;
-
+          ? Clock
+          : Receipt;
   return (
     <div
-      className={`relative overflow-hidden border p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] ${styles.wrap}`}
+      className={cn(
+        "rounded-v27-tile p-5",
+        tone === "accent"
+          ? "bg-v27-ink text-white"
+          : "bg-v27-surface shadow-v27-ring",
+      )}
     >
-      <div className="flex items-start justify-between">
-        <span
-          className={`inline-flex h-9 w-9 items-center justify-center bg-black/[0.04] text-academy-gray-600`}
+      <div className="flex items-center justify-between">
+        <p
+          className={cn(
+            "text-[13px]",
+            tone === "accent" ? "text-white/60" : "text-v27-muted",
+          )}
         >
-          <Icon className="h-5 w-5" />
-        </span>
+          {label}
+        </p>
+        <Icon
+          size={18}
+          strokeWidth={2.25}
+          className={cn(
+            tone === "accent" && "text-v27-orange",
+            tone === "success" && "text-emerald-600",
+            tone === "warn" && "text-amber-600",
+            tone === "neutral" && "text-v27-orange-ink",
+          )}
+          aria-hidden
+        />
       </div>
-      <p className="mt-4 text-[11px] font-bold tracking-[0.2em] text-academy-gray-500 uppercase">
-        {label}
-      </p>
-      <p className={`mt-1 text-2xl font-black tabular-nums ${styles.value}`}>
+      <p className="mt-3 font-grotesk text-[32px] font-semibold leading-none tracking-[-0.03em] tabular-nums">
         {value}
       </p>
-      <p className="mt-1 text-[12px] text-academy-gray-500">{hint}</p>
+      <p
+        className={cn(
+          "mt-2 text-xs",
+          tone === "accent" ? "text-white/60" : "text-v27-muted",
+        )}
+      >
+        {hint}
+      </p>
     </div>
   );
 }
 
 function ActionCard({
   href,
-  icon,
+  icon: Icon,
   title,
   description,
   badge,
 }: {
   href: string;
-  icon: React.ReactNode;
+  icon: LucideIcon;
   title: string;
   description: string;
   badge?: string;
@@ -383,27 +356,30 @@ function ActionCard({
   return (
     <Link
       href={href}
-      className="group relative flex flex-col gap-3 border border-black/[0.08] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all hover:border-academy-orange/30 hover:shadow-[0_4px_16px_rgba(240,146,38,0.08)]"
+      className="group flex flex-col gap-3 rounded-v27-card bg-v27-surface p-5 shadow-v27-ring transition hover:shadow-v27-lift"
     >
       <div className="flex items-center justify-between">
-        <span className="flex h-10 w-10 items-center justify-center bg-academy-orange/10 text-academy-orange transition-all group-hover:bg-academy-orange/20">
-          {icon}
+        <span className="grid size-10 place-items-center rounded-xl bg-v27-peach text-v27-orange-ink">
+          <Icon size={20} strokeWidth={2.25} aria-hidden />
         </span>
         {badge && (
-          <span className="bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold tracking-wider text-amber-700 uppercase">
+          <span className="rounded-v27-tag bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900">
             {badge}
           </span>
         )}
       </div>
       <div>
-        <p className="font-bold text-academy-gray-800 group-hover:text-academy-orange">
-          {title}
-        </p>
-        <p className="mt-1 text-[12px] text-academy-gray-500">{description}</p>
+        <p className="font-semibold">{title}</p>
+        <p className="mt-1 text-sm text-v27-muted">{description}</p>
       </div>
-      <span className="mt-1 flex items-center gap-1 text-[11px] font-bold tracking-wider text-academy-gray-500 uppercase transition-colors group-hover:text-academy-orange">
+      <span className="mt-auto inline-flex items-center gap-1 text-sm font-semibold text-v27-orange-ink">
         Apri
-        <IconArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+        <ArrowRight
+          size={15}
+          strokeWidth={2.25}
+          className="transition-transform group-hover:translate-x-0.5"
+          aria-hidden
+        />
       </span>
     </Link>
   );

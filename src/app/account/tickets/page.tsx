@@ -1,24 +1,31 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import Image from "next/image";
 import QRCode from "qrcode";
 import { createClient } from "@/lib/supabase/client";
-import { GradientText } from "@/components/shared/gradient-text";
 import {
   getCourseLabel,
   getCourseSubtitle,
   getCourseDates,
 } from "@/lib/utils/account";
 import {
-  IconExpand,
-  IconClose,
-  IconCopy,
-  IconCheck,
-  IconCalendar,
-  IconArrowRight,
-  IconQR,
-} from "../_components/icons";
+  CalendarDays,
+  Check,
+  Copy,
+  Maximize2,
+  Minimize2,
+  QrCode,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Mark } from "@/components/v27/ui";
+import {
+  AccountHeader,
+  EmptyState,
+  LoadingState,
+  pillClass,
+  StatusTag,
+} from "@/components/v27/panel-ui";
 
 interface Ticket {
   id: string;
@@ -40,7 +47,7 @@ export default function TicketsPage() {
   const [qrMap, setQrMap] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>("all");
-  const [zoom, setZoom] = useState<Ticket | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
   useEffect(() => {
@@ -80,12 +87,20 @@ export default function TicketsPage() {
     load();
   }, []);
 
-  useEffect(() => {
-    document.body.style.overflow = zoom ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [zoom]);
+  /** Enlarge the QR in place (no overlay) and bring it into view. */
+  function toggleExpanded(id: string) {
+    setExpanded((cur) => {
+      const next = cur === id ? null : id;
+      if (next) {
+        requestAnimationFrame(() =>
+          document
+            .getElementById(`ticket-${next}`)
+            ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+        );
+      }
+      return next;
+    });
+  }
 
   const counts = useMemo(
     () => ({
@@ -109,181 +124,204 @@ export default function TicketsPage() {
   }
 
   if (loading) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="animate-pulse text-sm tracking-wider text-academy-gray-500 uppercase">
-          Caricamento ticket...
-        </div>
-      </div>
-    );
+    return <LoadingState label="Caricamento ticket…" />;
   }
 
   return (
-    <div className="space-y-6">
-      <header>
-        <p className="mb-2 text-[11px] font-bold tracking-[0.3em] text-academy-orange uppercase">
-          Accesso ai corsi
-        </p>
-        <h1 className="text-3xl font-black text-academy-gray-800 md:text-4xl">
-          I miei <GradientText>Ticket</GradientText>
-        </h1>
-        <p className="mt-2 max-w-xl text-sm text-academy-gray-500">
-          Mostra il QR code al check-in di corsi e masterclass. Tocca un ticket
-          per ingrandire il codice e facilitarne la scansione.
-        </p>
-      </header>
+    <div className="grid min-w-0 gap-6">
+      <AccountHeader
+        eyebrow="Accesso ai corsi"
+        title={
+          <>
+            I miei <Mark>ticket.</Mark>
+          </>
+        }
+        // TODO(copy) — second sentence adapted: the QR now enlarges in place.
+        lead="Mostra il QR code al check-in di corsi e masterclass. Tocca «Ingrandisci» per mostrarlo a tutta larghezza e facilitarne la scansione."
+      />
 
       {tickets.length === 0 ? (
-        <EmptyState />
+        <div className="rounded-v27-card bg-v27-surface shadow-v27-ring">
+          <EmptyState
+            icon={QrCode}
+            title="Nessun ticket ancora"
+            description="Una volta completato un acquisto, qui troverai i ticket QR per accedere a corsi e masterclass."
+            ctaLabel="Esplora i Pack"
+            ctaHref="/pack"
+          />
+        </div>
       ) : (
         <>
-          <div className="-mx-[5%] overflow-x-auto px-[5%] md:mx-0 md:px-0">
-            <div className="flex gap-2 pb-1">
-              {FILTERS.map((f) => {
-                const active = filter === f.id;
-                const count = counts[f.id];
-                return (
-                  <button
-                    key={f.id}
-                    onClick={() => setFilter(f.id)}
-                    className={`flex shrink-0 items-center gap-2 border px-4 py-2 text-[12px] font-bold tracking-wider uppercase transition-all ${
-                      active
-                        ? "border-academy-orange/40 bg-academy-orange/10 text-academy-orange"
-                        : "border-black/[0.08] bg-white text-academy-gray-600 hover:text-academy-gray-800"
-                    }`}
+          <div
+            role="group"
+            aria-label="Filtra ticket"
+            className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
+          >
+            {FILTERS.map((f) => {
+              const active = filter === f.id;
+              return (
+                <button
+                  key={f.id}
+                  onClick={() => setFilter(f.id)}
+                  aria-pressed={active}
+                  className={cn(
+                    "inline-flex h-10 flex-none items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors",
+                    active
+                      ? "bg-v27-ink text-white"
+                      : "bg-v27-surface shadow-v27-ring hover:bg-v27-peach",
+                  )}
+                >
+                  {f.label}
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 text-xs tabular-nums",
+                      active ? "bg-white/15" : "bg-v27-canvas text-v27-muted",
+                    )}
                   >
-                    {f.label}
-                    <span
-                      className={`px-1.5 text-[10px] tabular-nums ${
-                        active
-                          ? "bg-academy-orange/20"
-                          : "bg-black/[0.04] text-academy-gray-500"
-                      }`}
-                    >
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+                    {counts[f.id]}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
           {filtered.length === 0 ? (
-            <div className="border border-black/[0.08] bg-white p-10 text-center shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-              <p className="text-sm text-academy-gray-500">
-                Nessun ticket in questa categoria.
-              </p>
-            </div>
+            <p className="rounded-v27-card bg-v27-surface p-10 text-center text-sm text-v27-muted shadow-v27-ring">
+              Nessun ticket in questa categoria.
+            </p>
           ) : (
-            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-2">
+            <ul className="grid gap-3 md:grid-cols-2">
               {filtered.map((ticket) => {
                 const dates = getCourseDates(ticket.course_id);
                 const used = ticket.is_used;
+                const big = expanded === ticket.id && !used;
+                const qr = qrMap[ticket.id];
                 return (
                   <li
                     key={ticket.id}
-                    className={`group relative overflow-hidden border bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all ${
-                      used
-                        ? "border-black/[0.08] opacity-70"
-                        : "border-black/[0.08] hover:border-academy-orange/40 hover:shadow-[0_4px_16px_rgba(0,0,0,0.06)]"
-                    }`}
+                    id={`ticket-${ticket.id}`}
+                    className={cn(
+                      "scroll-mt-28 overflow-hidden rounded-v27-card bg-v27-surface shadow-v27-ring",
+                      big && "md:col-span-2",
+                      used && "opacity-70",
+                    )}
                   >
-                    <div className="border-b border-black/[0.06] p-5">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="text-[10px] font-bold tracking-[0.3em] text-academy-orange uppercase">
-                            Lacertosus Academy
+                    <div className="flex items-start justify-between gap-3 border-b border-dashed border-v27-line p-5 sm:p-6">
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-v27-orange-ink">
+                          Lacertosus Academy
+                        </p>
+                        <h2 className="mt-1 font-grotesk text-xl font-semibold tracking-[-0.01em]">
+                          {getCourseLabel(ticket.course_id)}
+                        </h2>
+                        {getCourseSubtitle(ticket.course_id) && (
+                          <p className="mt-0.5 text-sm text-v27-muted">
+                            {getCourseSubtitle(ticket.course_id)}
                           </p>
-                          <h3 className="mt-1 truncate text-lg font-black text-academy-gray-800">
-                            {getCourseLabel(ticket.course_id)}
-                          </h3>
-                          {getCourseSubtitle(ticket.course_id) && (
-                            <p className="mt-0.5 truncate text-[12px] text-academy-gray-500">
-                              {getCourseSubtitle(ticket.course_id)}
-                            </p>
-                          )}
-                        </div>
-                        <span
-                          className={`flex shrink-0 items-center gap-1.5 px-2 py-1 text-[10px] font-bold tracking-wider uppercase ${
-                            used
-                              ? "bg-black/[0.04] text-academy-gray-500"
-                              : "bg-emerald-500/10 text-emerald-700"
-                          }`}
-                        >
-                          <span
-                            className={`h-1.5 w-1.5 ${
-                              used ? "bg-academy-gray-500" : "bg-emerald-500"
-                            }`}
-                          />
-                          {used ? "Usato" : "Valido"}
-                        </span>
+                        )}
+                        {dates.length > 0 && (
+                          <p className="mt-3 flex items-start gap-2 text-sm">
+                            <CalendarDays
+                              size={16}
+                              strokeWidth={2.25}
+                              className="mt-0.5 flex-none text-v27-orange-ink"
+                              aria-hidden
+                            />
+                            {dates.join(" · ")}
+                          </p>
+                        )}
                       </div>
-
-                      {dates.length > 0 && (
-                        <div className="mt-3 flex items-center gap-1.5 text-[12px] text-academy-gray-600">
-                          <IconCalendar className="h-3.5 w-3.5 text-academy-gray-500" />
-                          <span>{dates.join(" · ")}</span>
-                        </div>
-                      )}
+                      <StatusTag
+                        status={used ? "cancelled" : "paid"}
+                        label={used ? "Utilizzato" : "Valido"}
+                      />
                     </div>
 
-                    {/* QR */}
-                    <button
-                      type="button"
-                      onClick={() => !used && setZoom(ticket)}
-                      disabled={used}
-                      className="relative block w-full bg-white p-6 transition-all enabled:hover:bg-academy-gray-100"
-                      aria-label="Ingrandisci QR"
+                    <div
+                      className={cn(
+                        "grid gap-5 p-5 sm:p-6",
+                        big
+                          ? "justify-items-center text-center"
+                          : "grid-cols-[auto_1fr] items-center",
+                      )}
                     >
-                      {qrMap[ticket.id] ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={qrMap[ticket.id]}
-                          alt={`QR ${ticket.course_id}`}
-                          className="mx-auto h-auto w-44"
+                      {qr && (
+                        <Image
+                          src={qr}
+                          alt={`QR code del ticket ${getCourseLabel(ticket.course_id)}`}
+                          width={320}
+                          height={320}
+                          unoptimized
+                          className={cn(
+                            "rounded-xl bg-white p-2 shadow-v27-ring [image-rendering:pixelated]",
+                            big ? "w-[min(100%,420px)]" : "size-28 sm:size-32",
+                            used && "grayscale",
+                          )}
                         />
-                      ) : (
-                        <div className="mx-auto flex h-44 w-44 items-center justify-center bg-gray-100 text-sm text-gray-400">
-                          ...
-                        </div>
                       )}
-                      {!used && (
-                        <span className="absolute right-3 bottom-3 flex items-center gap-1 bg-academy-dark/85 px-2 py-1 text-[10px] font-bold tracking-wider text-white uppercase opacity-0 transition-opacity group-hover:opacity-100">
-                          <IconExpand className="h-3 w-3" />
-                          Ingrandisci
-                        </span>
-                      )}
-                      {used && (
-                        <span className="absolute inset-0 flex items-center justify-center bg-white/70 backdrop-blur-[1px]">
-                          <span className="border-2 border-academy-gray-500 px-3 py-1 text-xs font-bold tracking-[0.3em] text-academy-gray-600 uppercase">
-                            Utilizzato
-                          </span>
-                        </span>
-                      )}
-                    </button>
-
-                    <div className="border-t border-black/[0.06] p-4">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="text-[10px] font-bold tracking-[0.25em] text-academy-gray-500 uppercase">
-                            Codice ticket
+                      <div className={cn("min-w-0", big && "max-w-[420px]")}>
+                        {big && (
+                          // TODO(copy)
+                          <p className="mb-3 text-sm text-v27-muted">
+                            Mostra al check-in · alza la luminosità dello
+                            schermo per una scansione più rapida.
                           </p>
-                          <p className="truncate font-mono text-[11px] text-academy-gray-600">
-                            {ticket.id}
-                          </p>
-                        </div>
+                        )}
+                        <p className="text-xs text-v27-muted">Codice ticket</p>
                         <button
                           onClick={() => copyId(ticket.id)}
-                          className="shrink-0 border border-black/[0.1] p-1.5 text-academy-gray-500 transition-all hover:border-academy-orange/40 hover:text-academy-orange"
-                          aria-label="Copia codice"
-                          title="Copia codice"
+                          className="mt-0.5 inline-flex max-w-full items-center gap-1.5 font-mono text-[13px] text-v27-muted hover:text-v27-ink"
+                          aria-label="Copia codice ticket"
                         >
+                          <span className={big ? "break-all" : "truncate"}>
+                            {ticket.id}
+                          </span>
                           {copied === ticket.id ? (
-                            <IconCheck className="h-3.5 w-3.5 text-emerald-600" />
+                            <Check
+                              size={13}
+                              strokeWidth={2.5}
+                              className="flex-none text-emerald-600"
+                              aria-hidden
+                            />
                           ) : (
-                            <IconCopy className="h-3.5 w-3.5" />
+                            <Copy
+                              size={13}
+                              strokeWidth={2.25}
+                              className="flex-none"
+                              aria-hidden
+                            />
                           )}
                         </button>
+                        {!used && qr && (
+                          <button
+                            onClick={() => toggleExpanded(ticket.id)}
+                            aria-expanded={big}
+                            className={cn(
+                              pillClass(big ? "light" : "ink"),
+                              "mt-4",
+                            )}
+                          >
+                            {big ? (
+                              <>
+                                <Minimize2
+                                  size={14}
+                                  strokeWidth={2.25}
+                                  aria-hidden
+                                />{" "}
+                                Riduci
+                              </>
+                            ) : (
+                              <>
+                                <Maximize2
+                                  size={14}
+                                  strokeWidth={2.25}
+                                  aria-hidden
+                                />{" "}
+                                Ingrandisci
+                              </>
+                            )}
+                          </button>
+                        )}
                       </div>
                     </div>
                   </li>
@@ -293,81 +331,6 @@ export default function TicketsPage() {
           )}
         </>
       )}
-
-      {/* QR zoom modal */}
-      {zoom && qrMap[zoom.id] && (
-        <div
-          onClick={() => setZoom(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-md"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-md overflow-hidden border border-black/[0.08] bg-white shadow-2xl"
-          >
-            <div className="flex items-center justify-between border-b border-black/[0.06] px-5 py-3">
-              <div>
-                <p className="text-[10px] font-bold tracking-[0.3em] text-academy-orange uppercase">
-                  Check-in
-                </p>
-                <p className="mt-0.5 text-sm font-bold text-academy-gray-800">
-                  {getCourseLabel(zoom.course_id)}
-                </p>
-              </div>
-              <button
-                onClick={() => setZoom(null)}
-                className="border border-black/[0.1] p-2 text-academy-gray-500 transition-colors hover:border-black/30 hover:text-academy-gray-800"
-                aria-label="Chiudi"
-              >
-                <IconClose className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="bg-white p-8">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={qrMap[zoom.id]}
-                alt="QR ingrandito"
-                className="mx-auto h-auto w-full max-w-sm"
-              />
-            </div>
-
-            <div className="border-t border-black/[0.06] bg-academy-gray-200/40 px-5 py-4 text-center">
-              <p className="text-[11px] font-bold tracking-[0.25em] text-academy-gray-500 uppercase">
-                Mostra al check-in
-              </p>
-              <p className="mt-1 font-mono text-[11px] break-all text-academy-gray-600">
-                {zoom.id}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function EmptyState() {
-  return (
-    <div className="flex flex-col items-center border border-black/[0.08] bg-white p-12 text-center shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-      <div className="mb-5 flex h-16 w-16 items-center justify-center bg-black/[0.04] text-academy-gray-500">
-        <IconQR className="h-8 w-8" />
-      </div>
-      <p className="text-base font-bold text-academy-gray-800">
-        Nessun ticket ancora
-      </p>
-      <p className="mt-1 max-w-sm text-sm text-academy-gray-500">
-        Una volta completato un acquisto, qui troverai i ticket QR per accedere
-        ai corsi e alle masterclass.
-      </p>
-      <Link
-        href="/pack"
-        className="mt-6 inline-flex items-center gap-1.5 bg-academy-orange px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase hover:brightness-110"
-      >
-        Esplora i Pack
-        <IconArrowRight className="h-3.5 w-3.5" />
-      </Link>
     </div>
   );
 }

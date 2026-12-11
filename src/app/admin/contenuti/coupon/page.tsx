@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { GradientText } from "@/components/shared/gradient-text";
-import { IconArrowLeft } from "../../_components/icons";
+import { Mark } from "@/components/v27/ui";
+import { AccountHeader, BackLink, ChipButton } from "@/components/v27/panel-ui";
 import { AutomaticPromosPanel } from "./_components/automatic-promos";
 import { CouponCodesPanel } from "./_components/coupon-codes";
 
@@ -18,43 +17,31 @@ export default function AdminCouponPage() {
   const [tab, setTab] = useState<Tab>("codes");
 
   return (
-    <div className="space-y-6 lg:space-y-8">
-      {/* Back link */}
-      <Link
-        href="/admin/contenuti"
-        className="inline-flex items-center gap-1.5 text-[12px] font-bold tracking-wider text-academy-gray-500 uppercase transition-colors hover:text-academy-orange"
+    <div className="grid min-w-0 gap-6 lg:gap-8">
+      <BackLink href="/admin/contenuti">Contenuti</BackLink>
+      <AccountHeader
+        eyebrow="Promo & Coupon"
+        title={
+          <>
+            Gestione <Mark>sconti.</Mark>
+          </>
+        }
+      />
+
+      <div
+        role="tablist"
+        aria-label="Tipo di sconto"
+        className="flex flex-wrap gap-2"
       >
-        <IconArrowLeft className="h-3.5 w-3.5" />
-        Contenuti
-      </Link>
-
-      <header>
-        <p className="mb-2 text-[11px] font-bold tracking-[0.3em] text-academy-orange uppercase">
-          Promo & Coupon
-        </p>
-        <h1 className="text-3xl font-black text-academy-gray-800 md:text-4xl">
-          Gestione <GradientText>Sconti</GradientText>
-        </h1>
-      </header>
-
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-1 border-b border-black/[0.08]">
-        {TABS.map((t) => {
-          const active = tab === t.id;
-          return (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`-mb-px border-b-2 px-4 py-3 text-[12px] font-bold tracking-wider uppercase transition-colors ${
-                active
-                  ? "border-academy-orange text-academy-orange"
-                  : "border-transparent text-academy-gray-500 hover:text-academy-gray-800"
-              }`}
-            >
-              {t.label}
-            </button>
-          );
-        })}
+        {TABS.map((t) => (
+          <ChipButton
+            key={t.id}
+            active={tab === t.id}
+            onClick={() => setTab(t.id)}
+          >
+            {t.label}
+          </ChipButton>
+        ))}
       </div>
 
       {tab === "codes" ? <CouponCodesPanel /> : <AutomaticPromosPanel />}

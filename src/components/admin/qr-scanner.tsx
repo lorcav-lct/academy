@@ -93,9 +93,9 @@ export default function QRScanner({ onScan }: QRScannerProps) {
 
   if (error) {
     return (
-      <div className="flex h-52 items-center justify-center border border-red-500/30 bg-red-50 p-6 text-center">
+      <div className="flex h-52 items-center justify-center rounded-v27-card bg-red-50 p-6 text-center">
         <div>
-          <p className="mb-2 font-bold text-red-700">{error}</p>
+          <p className="mb-2 font-semibold text-red-700">{error}</p>
           <p className="text-xs text-red-600/80">
             Usa il codice manuale qui sotto.
           </p>
@@ -105,7 +105,7 @@ export default function QRScanner({ onScan }: QRScannerProps) {
   }
 
   return (
-    <div className="overflow-hidden border border-black/[0.08] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+    <div className="overflow-hidden rounded-v27-card bg-v27-surface shadow-v27-ring">
       <div className="relative bg-black">
         <video
           ref={videoRef}
@@ -119,12 +119,12 @@ export default function QRScanner({ onScan }: QRScannerProps) {
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <div className="relative h-56 w-56">
               {/* Corner brackets */}
-              <span className="absolute top-0 left-0 h-6 w-6 border-t-2 border-l-2 border-academy-orange" />
-              <span className="absolute top-0 right-0 h-6 w-6 border-t-2 border-r-2 border-academy-orange" />
-              <span className="absolute bottom-0 left-0 h-6 w-6 border-b-2 border-l-2 border-academy-orange" />
-              <span className="absolute right-0 bottom-0 h-6 w-6 border-r-2 border-b-2 border-academy-orange" />
+              <span className="absolute top-0 left-0 h-6 w-6 border-t-2 border-l-2 border-v27-orange" />
+              <span className="absolute top-0 right-0 h-6 w-6 border-t-2 border-r-2 border-v27-orange" />
+              <span className="absolute bottom-0 left-0 h-6 w-6 border-b-2 border-l-2 border-v27-orange" />
+              <span className="absolute right-0 bottom-0 h-6 w-6 border-r-2 border-b-2 border-v27-orange" />
               {/* Scanning line */}
-              <div className="absolute top-0 right-0 left-0 h-0.5 animate-pulse bg-academy-orange/80" />
+              <div className="absolute top-0 right-0 left-0 h-0.5 animate-pulse bg-v27-orange/80" />
             </div>
           </div>
         )}
@@ -134,7 +134,7 @@ export default function QRScanner({ onScan }: QRScannerProps) {
           </div>
         )}
       </div>
-      <p className="border-t border-black/[0.06] bg-black/[0.015] py-3 text-center text-[11px] font-bold tracking-wider text-academy-gray-500 uppercase">
+      <p className="py-3 text-center text-sm text-v27-muted">
         Centra il QR code nel riquadro
       </p>
     </div>

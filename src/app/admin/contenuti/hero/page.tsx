@@ -1,19 +1,27 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { GradientText } from "@/components/shared/gradient-text";
 import {
-  IconArrowLeft,
-  IconArrowUp,
-  IconArrowDown,
-  IconClose,
-  IconEdit,
-  IconImage,
-  IconPlus,
-  IconTrash,
-} from "../../_components/icons";
+  ArrowDown,
+  ArrowUp,
+  Image as ImageIcon,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { buttonClass, Mark } from "@/components/v27/ui";
+import {
+  AccountHeader,
+  BackLink,
+  Banner,
+  EmptyState,
+  inputClass,
+  labelClass,
+  pillClass,
+  Switch,
+} from "@/components/v27/panel-ui";
 
 interface SlideRow {
   id: string;
@@ -151,130 +159,142 @@ export default function AdminHeroPage() {
     setIsNew(false);
   }
 
+  const closeEditor = () => {
+    setEditing(null);
+    setIsNew(false);
+    setError(null);
+  };
+  const startNew = () => {
+    setEditing(emptySlide());
+    setIsNew(true);
+  };
+
+  // Editor = full view (was a modal): same props and handlers.
+  if (editing) {
+    return (
+      <SlideEditor
+        editing={editing}
+        isNew={isNew}
+        saving={saving}
+        error={error}
+        onChange={setEditing}
+        onSave={save}
+        onClose={closeEditor}
+      />
+    );
+  }
+
   return (
-    <div className="space-y-6">
-      {/* Breadcrumb + header */}
-      <div>
-        <Link
-          href="/admin/contenuti"
-          className="mb-3 inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.2em] text-academy-gray-500 uppercase transition-colors hover:text-academy-orange"
-        >
-          <IconArrowLeft className="h-3 w-3" />
-          Contenuti
-        </Link>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-black text-academy-gray-800 md:text-4xl">
-              Hero <GradientText>Slides</GradientText>
-            </h1>
-            <p className="mt-2 text-sm text-academy-gray-500">
-              Gestisci le slide dello slider principale nella home.
-            </p>
-          </div>
-          <button
-            onClick={() => {
-              setEditing(emptySlide());
-              setIsNew(true);
-            }}
-            className="flex items-center gap-2 bg-academy-orange px-5 py-2.5 text-[12px] font-bold tracking-wider text-white uppercase transition-all hover:brightness-110"
-          >
-            <IconPlus className="h-3.5 w-3.5" />
+    <div className="grid min-w-0 gap-6">
+      <BackLink href="/admin/contenuti">Contenuti</BackLink>
+      <AccountHeader
+        eyebrow="Home"
+        title={
+          <>
+            Hero <Mark>slides.</Mark>
+          </>
+        }
+        lead="Gestisci le slide dello slider principale nella home."
+        aside={
+          <button onClick={startNew} className={buttonClass("orange", "h-11")}>
+            <Plus size={16} strokeWidth={2.25} aria-hidden />
             Nuova slide
           </button>
-        </div>
-      </div>
+        }
+      />
 
-      {error && (
-        <div className="border border-red-500/30 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      {error && <Banner tone="error">{error}</Banner>}
 
-      {/* Slides list */}
       {slides.length === 0 ? (
-        <EmptyState
-          onCreate={() => {
-            setEditing(emptySlide());
-            setIsNew(true);
-          }}
-        />
+        <div className="rounded-v27-card bg-v27-surface shadow-v27-ring">
+          <EmptyState
+            icon={ImageIcon}
+            title="Nessuna slide"
+            description="Crea la prima slide per popolare la sezione hero della home."
+          />
+          <div className="flex justify-center pb-10">
+            <button
+              onClick={startNew}
+              className={buttonClass("orange", "h-11")}
+            >
+              <Plus size={16} strokeWidth={2.25} aria-hidden />
+              Nuova slide
+            </button>
+          </div>
+        </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="grid gap-3">
           {slides.map((slide, idx) => (
             <li
               key={slide.id}
-              className={`border bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all ${
-                slide.active
-                  ? "border-black/[0.08]"
-                  : "border-black/[0.06] opacity-60"
-              }`}
+              className={cn(
+                "overflow-hidden rounded-v27-card bg-v27-surface shadow-v27-ring transition",
+                !slide.active && "opacity-60",
+              )}
             >
               <div className="flex items-stretch">
-                {/* Order indicator */}
-                <div className="flex shrink-0 flex-col items-center justify-center gap-1.5 border-r border-black/[0.06] bg-black/[0.02] px-3 py-4">
-                  <span className="text-base font-black text-academy-gray-700 tabular-nums leading-none">
+                <div className="flex shrink-0 flex-col items-center justify-center gap-1.5 border-r border-v27-line bg-v27-canvas px-3 py-4">
+                  <span className="font-grotesk text-base font-semibold leading-none tabular-nums">
                     {idx + 1}
                   </span>
                   <div className="flex flex-col gap-0.5">
                     <button
                       onClick={() => moveSlide(slide, -1)}
                       disabled={idx === 0}
-                      className="flex h-5 w-5 items-center justify-center text-academy-gray-500 transition-colors hover:text-academy-orange disabled:opacity-20"
+                      className="grid size-7 place-items-center rounded-full text-v27-muted hover:bg-v27-surface hover:text-v27-ink disabled:opacity-20"
                       aria-label="Sposta su"
                     >
-                      <IconArrowUp className="h-3 w-3" />
+                      <ArrowUp size={14} strokeWidth={2.25} aria-hidden />
                     </button>
                     <button
                       onClick={() => moveSlide(slide, 1)}
                       disabled={idx === slides.length - 1}
-                      className="flex h-5 w-5 items-center justify-center text-academy-gray-500 transition-colors hover:text-academy-orange disabled:opacity-20"
+                      className="grid size-7 place-items-center rounded-full text-v27-muted hover:bg-v27-surface hover:text-v27-ink disabled:opacity-20"
                       aria-label="Sposta giù"
                     >
-                      <IconArrowDown className="h-3 w-3" />
+                      <ArrowDown size={14} strokeWidth={2.25} aria-hidden />
                     </button>
                   </div>
                 </div>
 
-                {/* Content */}
-                <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-4 p-4">
+                <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
                   <div className="min-w-0 flex-1">
-                    <div className="text-base font-black leading-tight">
-                      <span className="text-academy-gray-800">
-                        {slide.title_white || "—"}{" "}
-                      </span>
-                      <span className="text-academy-orange">
+                    <p className="font-grotesk text-lg font-semibold leading-tight">
+                      {slide.title_white || "—"}{" "}
+                      <span className="text-v27-orange-ink">
                         {slide.title_orange || ""}
                       </span>
-                    </div>
+                    </p>
                     {slide.description && (
-                      <p className="mt-1 line-clamp-1 text-[12px] text-academy-gray-500">
+                      <p className="mt-1 line-clamp-1 text-sm text-v27-muted">
                         {slide.description}
                       </p>
                     )}
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       {slide.cta_label && (
-                        <span className="border border-academy-orange/25 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-academy-orange uppercase">
+                        <span className="rounded-v27-tag bg-v27-peach px-2.5 py-1 text-xs font-medium">
                           CTA: {slide.cta_label}
                         </span>
                       )}
                       {slide.bg_image_url && (
-                        <span className="flex items-center gap-1 bg-black/[0.04] px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-academy-gray-600 uppercase">
-                          <IconImage className="h-2.5 w-2.5" />
+                        <span className="inline-flex items-center gap-1 rounded-v27-tag bg-v27-canvas px-2.5 py-1 text-xs font-medium text-v27-muted">
+                          <ImageIcon size={12} strokeWidth={2.25} aria-hidden />
                           Immagine
                         </span>
                       )}
                     </div>
                   </div>
 
-                  {/* Actions */}
                   <div className="flex shrink-0 items-center gap-2">
                     <button
                       onClick={() => toggleActive(slide)}
-                      className={`border px-2.5 py-1 text-[10px] font-bold tracking-[0.18em] uppercase transition-colors ${
+                      aria-pressed={slide.active}
+                      className={cn(
+                        "h-9 rounded-full px-3.5 text-xs font-medium transition-colors",
                         slide.active
-                          ? "border-emerald-500/40 bg-emerald-50 text-emerald-700"
-                          : "border-black/[0.08] bg-white text-academy-gray-500"
-                      }`}
+                          ? "bg-emerald-50 text-emerald-800"
+                          : "bg-v27-canvas text-v27-muted",
+                      )}
                     >
                       {slide.active ? "Attiva" : "Inattiva"}
                     </button>
@@ -283,17 +303,17 @@ export default function AdminHeroPage() {
                         setEditing({ ...slide });
                         setIsNew(false);
                       }}
-                      className="flex h-8 w-8 items-center justify-center border border-black/[0.08] bg-white text-academy-gray-500 transition-colors hover:border-academy-orange/30 hover:text-academy-orange"
+                      className="grid size-9 place-items-center rounded-full bg-v27-canvas hover:bg-v27-peach"
                       aria-label="Modifica"
                     >
-                      <IconEdit className="h-3.5 w-3.5" />
+                      <Pencil size={15} strokeWidth={2.25} aria-hidden />
                     </button>
                     <button
                       onClick={() => deleteSlide(slide.id)}
-                      className="flex h-8 w-8 items-center justify-center border border-black/[0.08] bg-white text-academy-gray-500 transition-colors hover:border-red-500/30 hover:text-red-600"
+                      className="grid size-9 place-items-center rounded-full bg-red-50 text-red-700 hover:bg-red-100"
                       aria-label="Elimina"
                     >
-                      <IconTrash className="h-3.5 w-3.5" />
+                      <Trash2 size={15} strokeWidth={2.25} aria-hidden />
                     </button>
                   </div>
                 </div>
@@ -302,29 +322,12 @@ export default function AdminHeroPage() {
           ))}
         </ul>
       )}
-
-      {/* Edit modal */}
-      {editing && (
-        <SlideEditor
-          editing={editing}
-          isNew={isNew}
-          saving={saving}
-          error={error}
-          onChange={setEditing}
-          onSave={save}
-          onClose={() => {
-            setEditing(null);
-            setIsNew(false);
-            setError(null);
-          }}
-        />
-      )}
     </div>
   );
 }
 
 // ──────────────────────────────────────────────────────────────────────
-// Editor modal
+// Slide editor — full view (was a modal)
 // ──────────────────────────────────────────────────────────────────────
 
 function SlideEditor({
@@ -344,193 +347,154 @@ function SlideEditor({
   onSave: () => void;
   onClose: () => void;
 }) {
-  const inputCls =
-    "w-full border border-black/[0.1] bg-white px-3 py-2.5 text-sm text-academy-gray-800 outline-none transition-colors focus:border-academy-orange/50";
-  const labelCls =
-    "mb-1.5 block text-[11px] font-bold tracking-[0.2em] text-academy-gray-500 uppercase";
-
   return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-md"
-      role="dialog"
-      aria-modal="true"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden border border-black/[0.08] bg-white shadow-2xl"
-      >
-        <div className="flex items-center justify-between border-b border-black/[0.06] px-6 py-4">
+    <div className="grid max-w-2xl gap-6">
+      <BackLink onClick={onClose}>Torna alle slide</BackLink>
+      <AccountHeader
+        eyebrow={isNew ? "Crea" : "Modifica"}
+        title={isNew ? "Nuova slide" : "Modifica slide"}
+      />
+      <section className="grid gap-5 rounded-v27-card bg-v27-surface p-5 shadow-v27-ring sm:p-6">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <p className="text-[10px] font-bold tracking-[0.3em] text-academy-orange uppercase">
-              {isNew ? "Crea" : "Modifica"}
-            </p>
-            <h2 className="mt-0.5 text-lg font-black text-academy-gray-800">
-              {isNew ? "Nuova slide" : "Modifica slide"}
-            </h2>
-          </div>
-          <button
-            onClick={onClose}
-            className="border border-black/[0.1] p-2 text-academy-gray-500 transition-colors hover:border-black/30 hover:text-academy-gray-800"
-            aria-label="Chiudi"
-          >
-            <IconClose className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="flex-1 space-y-5 overflow-y-auto p-6">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className={labelCls}>Titolo (scuro)</label>
-              <input
-                className={inputCls}
-                placeholder="NON FORMIAMO"
-                value={editing.title_white}
-                onChange={(e) =>
-                  onChange({ ...editing, title_white: e.target.value })
-                }
-              />
-            </div>
-            <div>
-              <label className={labelCls}>Titolo (arancione)</label>
-              <input
-                className={inputCls}
-                placeholder="ISTRUTTORI."
-                value={editing.title_orange}
-                onChange={(e) =>
-                  onChange({ ...editing, title_orange: e.target.value })
-                }
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className={labelCls}>Descrizione</label>
-            <textarea
-              className={`${inputCls} resize-none`}
-              rows={3}
-              placeholder="Descrizione della slide..."
-              value={editing.description}
+            <label htmlFor="slide-title-white" className={labelClass}>
+              Titolo (scuro)
+            </label>
+            <input
+              id="slide-title-white"
+              className={inputClass}
+              placeholder="NON FORMIAMO"
+              value={editing.title_white}
               onChange={(e) =>
-                onChange({ ...editing, description: e.target.value })
+                onChange({ ...editing, title_white: e.target.value })
               }
             />
           </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className={labelCls}>CTA Label (opzionale)</label>
-              <input
-                className={inputCls}
-                placeholder="Scopri il Percorso"
-                value={editing.cta_label ?? ""}
-                onChange={(e) =>
-                  onChange({
-                    ...editing,
-                    cta_label: e.target.value || null,
-                  })
-                }
-              />
-            </div>
-            <div>
-              <label className={labelCls}>CTA URL (opzionale)</label>
-              <input
-                className={inputCls}
-                placeholder="/percorso"
-                value={editing.cta_href ?? ""}
-                onChange={(e) =>
-                  onChange({
-                    ...editing,
-                    cta_href: e.target.value || null,
-                  })
-                }
-              />
-            </div>
-          </div>
-
           <div>
-            <label className={labelCls}>
-              Immagine di sfondo URL (opzionale)
+            <label htmlFor="slide-title-orange" className={labelClass}>
+              Titolo (arancione)
             </label>
             <input
-              className={inputCls}
-              placeholder="https://..."
-              value={editing.bg_image_url ?? ""}
+              id="slide-title-orange"
+              className={inputClass}
+              placeholder="ISTRUTTORI."
+              value={editing.title_orange}
+              onChange={(e) =>
+                onChange({ ...editing, title_orange: e.target.value })
+              }
+            />
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="slide-desc" className={labelClass}>
+            Descrizione
+          </label>
+          <textarea
+            id="slide-desc"
+            className={cn(inputClass, "h-auto resize-none py-3")}
+            rows={3}
+            placeholder="Descrizione della slide..."
+            value={editing.description}
+            onChange={(e) =>
+              onChange({ ...editing, description: e.target.value })
+            }
+          />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="slide-cta-label" className={labelClass}>
+              CTA Label (opzionale)
+            </label>
+            <input
+              id="slide-cta-label"
+              className={inputClass}
+              placeholder="Scopri il Percorso"
+              value={editing.cta_label ?? ""}
               onChange={(e) =>
                 onChange({
                   ...editing,
-                  bg_image_url: e.target.value || null,
+                  cta_label: e.target.value || null,
                 })
               }
             />
-            <p className="mt-1.5 text-[11px] text-academy-gray-500">
-              L&apos;immagine verrà ridimensionata per coprire l&apos;intera
-              area. Usa immagini ad alta risoluzione.
-            </p>
           </div>
+          <div>
+            <label htmlFor="slide-cta-href" className={labelClass}>
+              CTA URL (opzionale)
+            </label>
+            <input
+              id="slide-cta-href"
+              className={inputClass}
+              placeholder="/percorso"
+              value={editing.cta_href ?? ""}
+              onChange={(e) =>
+                onChange({
+                  ...editing,
+                  cta_href: e.target.value || null,
+                })
+              }
+            />
+          </div>
+        </div>
 
-          <div className="flex items-center gap-3 border-t border-black/[0.06] pt-4">
-            <button
-              onClick={() => onChange({ ...editing, active: !editing.active })}
-              className={`border px-3 py-1.5 text-[11px] font-bold tracking-[0.2em] uppercase transition-colors ${
-                editing.active
-                  ? "border-emerald-500/40 bg-emerald-50 text-emerald-700"
-                  : "border-black/[0.1] bg-white text-academy-gray-500"
-              }`}
-            >
+        <div>
+          <label htmlFor="slide-bg" className={labelClass}>
+            Immagine di sfondo URL (opzionale)
+          </label>
+          <input
+            id="slide-bg"
+            className={inputClass}
+            placeholder="https://..."
+            value={editing.bg_image_url ?? ""}
+            onChange={(e) =>
+              onChange({
+                ...editing,
+                bg_image_url: e.target.value || null,
+              })
+            }
+          />
+          <p className="mt-1.5 text-xs text-v27-muted">
+            L&apos;immagine verrà ridimensionata per coprire l&apos;intera area.
+            Usa immagini ad alta risoluzione.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3 border-t border-v27-line pt-4">
+          <Switch
+            checked={editing.active}
+            onChange={() => onChange({ ...editing, active: !editing.active })}
+            label={editing.active ? "Disattiva slide" : "Attiva slide"}
+          />
+          <span className="text-sm">
+            <span className="font-medium">
               {editing.active ? "Attiva" : "Inattiva"}
-            </button>
-            <span className="text-[12px] text-academy-gray-500">
+            </span>{" "}
+            <span className="text-v27-muted">
+              ·{" "}
               {editing.active
                 ? "La slide sarà visibile nella home."
                 : "La slide non sarà visibile."}
             </span>
-          </div>
-
-          {error && (
-            <div className="border border-red-500/30 bg-red-50 px-3 py-2 text-sm text-red-700">
-              {error}
-            </div>
-          )}
+          </span>
         </div>
 
-        <div className="flex items-center justify-end gap-3 border-t border-black/[0.06] bg-black/[0.015] px-6 py-4">
-          <button
-            onClick={onClose}
-            className="text-[12px] font-bold tracking-wider text-academy-gray-500 uppercase transition-colors hover:text-academy-gray-800"
-          >
+        {error && <Banner tone="error">{error}</Banner>}
+
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-v27-line pt-4">
+          <button onClick={onClose} className={pillClass("light")}>
             Annulla
           </button>
           <button
             onClick={onSave}
             disabled={saving}
-            className="bg-academy-orange px-6 py-2.5 text-[12px] font-bold tracking-wider text-white uppercase transition-all hover:brightness-110 disabled:opacity-50"
+            className={buttonClass("orange", "h-11 disabled:opacity-50")}
           >
             {saving ? "Salvataggio..." : "Salva"}
           </button>
         </div>
-      </div>
-    </div>
-  );
-}
-
-function EmptyState({ onCreate }: { onCreate: () => void }) {
-  return (
-    <div className="flex flex-col items-center border border-black/[0.08] bg-white p-12 text-center shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-      <div className="mb-5 flex h-16 w-16 items-center justify-center bg-black/[0.04] text-academy-gray-500">
-        <IconImage className="h-8 w-8" />
-      </div>
-      <p className="text-base font-bold text-academy-gray-800">Nessuna slide</p>
-      <p className="mt-1 max-w-sm text-sm text-academy-gray-500">
-        Crea la prima slide per popolare la sezione hero della home.
-      </p>
-      <button
-        onClick={onCreate}
-        className="mt-6 inline-flex items-center gap-1.5 bg-academy-orange px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase hover:brightness-110"
-      >
-        <IconPlus className="h-3.5 w-3.5" />
-        Nuova slide
-      </button>
+      </section>
     </div>
   );
 }

@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
 import { Lexend, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
+import { ChromeSwitch } from "@/components/v27/shell/chrome-switch";
+import { SiteNav } from "@/components/v27/shell/site-nav";
+import { SiteFooter } from "@/components/v27/shell/site-footer";
 import { WhatsAppFloat } from "@/components/layout/whatsapp-float";
+import { ContactCard } from "@/components/v27/shell/contact-card";
 // Lead capture disattivato (tab fisso "Voglio rimanere aggiornato" + popup exit-intent).
 // import { LeadCaptureFloat } from "@/components/layout/lead-capture-float";
 import { ThemeProvider } from "@/components/providers/theme-provider";
@@ -13,6 +18,22 @@ import "./globals.css";
 const lexend = Lexend({
   subsets: ["latin"],
   variable: "--font-lexend",
+  display: "swap",
+});
+
+// 2027 redesign faces, shared with the Lacertosus B2B portal and self-hosted
+// (latin + latin-ext subsets, OFL licenses in ./fonts/LICENZE).
+// Manrope = body, Archivo = display/headings.
+const manrope = localFont({
+  src: "./fonts/manrope.woff2",
+  variable: "--font-manrope",
+  weight: "400 800",
+  display: "swap",
+});
+const archivo = localFont({
+  src: "./fonts/archivo.woff2",
+  variable: "--font-archivo",
+  weight: "500 900",
   display: "swap",
 });
 
@@ -75,17 +96,17 @@ export default function RootLayout({
   return (
     <html
       lang="it"
-      className={`${lexend.variable} ${geistMono.variable}`}
+      className={`${lexend.variable} ${manrope.variable} ${archivo.variable} ${geistMono.variable}`}
       data-theme="light"
       suppressHydrationWarning
     >
       <body className="min-h-screen antialiased" suppressHydrationWarning>
         <ThemeProvider>
           <LenisProvider>
-            <Navbar />
+            <ChromeSwitch legacy={<Navbar />} next={<SiteNav />} />
             <main className="relative">{children}</main>
-            <Footer />
-            <WhatsAppFloat />
+            <ChromeSwitch legacy={<Footer />} next={<SiteFooter />} />
+            <ChromeSwitch legacy={<WhatsAppFloat />} next={<ContactCard />} />
             {/* <LeadCaptureFloat /> — disattivato */}
           </LenisProvider>
         </ThemeProvider>

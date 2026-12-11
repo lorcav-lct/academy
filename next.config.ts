@@ -9,6 +9,11 @@ const nextConfig: NextConfig = {
         hostname: "*.supabase.co",
         pathname: "/storage/v1/object/public/**",
       },
+      {
+        // Mux video thumbnails (student stories posters)
+        protocol: "https",
+        hostname: "image.mux.com",
+      },
     ],
   },
   async redirects() {

@@ -2,8 +2,10 @@
 
 import { useState, useCallback } from "react";
 import dynamic from "next/dynamic";
-import { GradientText } from "@/components/shared/gradient-text";
-import { IconRefresh, IconSearch } from "../_components/icons";
+import { LoaderCircle, RefreshCw, Search } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { buttonClass, ICON, Mark } from "@/components/v27/ui";
+import { AccountHeader, inputClass } from "@/components/v27/panel-ui";
 import {
   EventFilter,
   filterLabel,
@@ -15,8 +17,8 @@ import { ScanResultCard, type ScanResult } from "./_components/scan-result";
 const QRScanner = dynamic(() => import("@/components/admin/qr-scanner"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-72 items-center justify-center border border-black/[0.08] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-      <p className="text-sm text-academy-gray-500">Caricamento scanner...</p>
+    <div className="flex h-72 items-center justify-center rounded-v27-card bg-v27-surface shadow-v27-ring">
+      <p className="text-sm text-v27-muted">Caricamento scanner…</p>
     </div>
   ),
 });
@@ -68,19 +70,16 @@ export default function ScannerPage() {
   }
 
   return (
-    <div className="mx-auto max-w-xl space-y-6">
-      <header>
-        <p className="mb-2 text-[11px] font-bold tracking-[0.3em] text-academy-orange uppercase">
-          Check-in
-        </p>
-        <h1 className="text-3xl font-black text-academy-gray-800 md:text-4xl">
-          <GradientText>Scanner</GradientText> QR
-        </h1>
-        <p className="mt-2 text-sm text-academy-gray-500">
-          Scansiona il QR del partecipante o inserisci manualmente il codice
-          ticket.
-        </p>
-      </header>
+    <div className="mx-auto grid max-w-xl gap-6">
+      <AccountHeader
+        eyebrow="Check-in"
+        title={
+          <>
+            Scanner <Mark>QR.</Mark>
+          </>
+        }
+        lead="Scansiona il QR del partecipante o inserisci manualmente il codice ticket."
+      />
 
       <EventFilter
         value={filter}
@@ -90,31 +89,33 @@ export default function ScannerPage() {
         }}
       />
 
-      {/* Scanner */}
+      {/* Scanner — mounted only while scanning: the camera stops on unmount */}
       {scanning && !result && !validating && (
-        <div className="space-y-2">
+        <div className="grid gap-2">
           <QRScanner onScan={handleScan} />
           {activeFilter && (
-            <p className="text-center text-[11px] font-bold tracking-[0.15em] text-academy-orange uppercase">
+            <p className="text-center text-sm font-medium text-v27-orange-ink">
               Filtro attivo · {activeFilter}
             </p>
           )}
         </div>
       )}
 
-      {/* Validating state */}
       {validating && (
-        <div className="flex h-72 items-center justify-center border border-black/[0.08] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-          <div className="text-center">
-            <div className="mx-auto mb-3 h-10 w-10 animate-spin border-2 border-academy-orange/30 border-t-academy-orange" />
-            <p className="text-sm font-bold tracking-wider text-academy-gray-700 uppercase">
-              Verifica in corso...
-            </p>
-          </div>
+        <div
+          role="status"
+          className="flex h-72 flex-col items-center justify-center gap-3 rounded-v27-card bg-v27-surface shadow-v27-ring"
+        >
+          <LoaderCircle
+            size={40}
+            strokeWidth={2}
+            className="text-v27-orange-ink motion-safe:animate-spin"
+            aria-hidden
+          />
+          <p className="text-lg font-semibold">Verifica in corso…</p>
         </div>
       )}
 
-      {/* Result */}
       {result && (
         <ScanResultCard
           result={result}
@@ -123,55 +124,56 @@ export default function ScannerPage() {
         />
       )}
 
-      {/* Reset */}
       {result && (
         <button
           onClick={resetScanner}
-          className="flex w-full items-center justify-center gap-2 bg-academy-orange py-3 text-[12px] font-bold tracking-wider text-white uppercase transition-all hover:brightness-110"
+          className={buttonClass("orange", "h-14 w-full text-base")}
         >
-          <IconRefresh className="h-4 w-4" />
+          <RefreshCw {...ICON} aria-hidden />
           Scansiona un altro
         </button>
       )}
 
-      {/* Manual input */}
-      <div className="border border-black/[0.08] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-        <div className="border-b border-black/[0.06] px-5 py-3">
-          <h3 className="text-[11px] font-bold tracking-[0.25em] text-academy-gray-700 uppercase">
-            Verifica manuale
-          </h3>
-        </div>
-        <div className="p-5">
-          <p className="mb-3 text-[12px] text-academy-gray-500">
-            Inserisci il{" "}
-            <strong className="text-academy-gray-800">codice ticket</strong>{" "}
-            visibile in fondo alla card del partecipante (es:{" "}
-            <code className="font-mono text-academy-orange">a1b2c3d4-...</code>)
-          </p>
-          <div className="flex gap-2">
-            <div className="relative flex-1">
-              <IconSearch className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-academy-gray-400" />
-              <input
-                type="text"
-                value={manualInput}
-                onChange={(e) => setManualInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") handleManualValidation();
-                }}
-                placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                className="w-full border border-black/[0.1] bg-white py-2.5 pr-3 pl-10 font-mono text-sm text-academy-gray-800 outline-none transition-colors focus:border-academy-orange/50"
-              />
-            </div>
-            <button
-              onClick={handleManualValidation}
-              disabled={!manualInput.trim() || validating}
-              className="shrink-0 bg-academy-orange px-5 text-[11px] font-bold tracking-wider text-white uppercase transition-all hover:brightness-110 disabled:opacity-50"
-            >
-              Verifica
-            </button>
+      <section className="rounded-v27-card bg-v27-surface p-5 shadow-v27-ring sm:p-6">
+        <h2 className="font-grotesk text-lg font-semibold">Verifica manuale</h2>
+        <p className="mt-1 text-sm text-v27-muted">
+          Inserisci il{" "}
+          <strong className="font-semibold text-v27-ink">codice ticket</strong>{" "}
+          visibile in fondo alla card del partecipante (es:{" "}
+          <code className="font-mono text-v27-orange-ink">a1b2c3d4-...</code>)
+        </p>
+        <div className="mt-4 flex gap-2">
+          <div className="relative flex-1">
+            <Search
+              size={16}
+              strokeWidth={2.25}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-v27-muted"
+              aria-hidden
+            />
+            <label htmlFor="manual-code" className="sr-only">
+              Codice ticket
+            </label>
+            <input
+              id="manual-code"
+              type="text"
+              value={manualInput}
+              onChange={(e) => setManualInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleManualValidation();
+              }}
+              placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+              className={cn(inputClass, "pl-10 font-mono text-sm")}
+            />
           </div>
+          <button
+            onClick={handleManualValidation}
+            disabled={!manualInput.trim() || validating}
+            className={buttonClass("ink", "h-11 disabled:opacity-50")}
+          >
+            Verifica
+          </button>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

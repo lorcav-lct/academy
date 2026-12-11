@@ -25,6 +25,39 @@
   --font-display: var(--font-lexend), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo,
     monospace;
+
+  /* ─── Academy 2027 redesign (v27) — see design/brand-book-2027.html ─── */
+  --font-grotesk: var(--font-archivo), var(--font-manrope), system-ui,
+    sans-serif;
+  --font-v27-body: var(--font-manrope), system-ui, sans-serif;
+  --color-v27-ink: #1a1a1a;
+  --color-v27-canvas: #f5f5f7;
+  --color-v27-surface: #ffffff;
+  --color-v27-line: #e5e5ea;
+  --color-v27-muted: #636366;
+  --color-v27-orange: #f09226;
+  --color-v27-orange-press: #d47d1a;
+  /* Orange for small text on light surfaces (AA: 5.1:1 on white, 4.7:1 on canvas) */
+  --color-v27-orange-ink: #a85a00;
+  --color-v27-peach: rgb(240 146 38 / 0.14);
+  --radius-v27-tag: 8px;
+  --radius-v27-btn: 999px;
+  --radius-v27-tile: 18px;
+  --radius-v27-card: 24px;
+  --radius-v27-panel: 32px;
+  --shadow-v27-ring: 0 0 0 1px #e5e5ea;
+  --shadow-v27-float: 0 20px 40px -12px rgb(26 26 26 / 0.25);
+  --shadow-v27-lift: 0 0 0 1px #e5e5ea, 0 24px 40px -20px rgb(0 0 0 / 0.25);
+  /* Lens buttons (tone-on-tone pill): top inner shadow + bottom light + drop */
+  --shadow-v27-lens:
+    inset 0 3px 6px rgb(120 55 0 / 0.35), inset 0 -2px 4px rgb(255 240 220 / 0.35),
+    0 10px 18px -8px rgb(150 70 0 / 0.55), 0 2px 3px rgb(0 0 0 / 0.12);
+  --shadow-v27-lens-ink:
+    inset 0 3px 6px rgb(0 0 0 / 0.6), inset 0 -2px 4px rgb(255 255 255 / 0.06),
+    0 10px 18px -8px rgb(0 0 0 / 0.55), 0 2px 3px rgb(0 0 0 / 0.2);
+  --shadow-v27-lens-light:
+    inset 0 3px 6px rgb(0 0 0 / 0.08), 0 10px 18px -10px rgb(0 0 0 / 0.25),
+    0 1px 2px rgb(0 0 0 / 0.08);
 }
 
 /* ─── Base ─── */
@@ -532,4 +565,17 @@ body {
 }
 [data-theme="light"] .cal-dot {
   background: rgba(0, 0, 0, 0.14);
+}
+
+/* ════════════════════════════════════════════════════
+   ACADEMY 2027 (v27) — page canvas for redesigned routes
+════════════════════════════════════════════════════ */
+html:has([data-design="v27"]) body {
+  font-family: var(--font-v27-body);
+  background-color: var(--color-v27-canvas);
+  color: var(--color-v27-ink);
+}
+html:has([data-design="v27"]) ::selection {
+  background-color: rgb(240 146 38 / 0.35);
+  color: var(--color-v27-ink);
 }

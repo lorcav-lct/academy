@@ -7,13 +7,9 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { PRODUCTS } from "@/lib/constants/packs";
-import {
-  IconClose,
-  IconEdit,
-  IconPlus,
-  IconTrash,
-  IconCheck,
-} from "../../../_components/icons";
+import { Check, Pencil, Plus, Trash2 } from "lucide-react";
+import { buttonClass } from "@/components/v27/ui";
+import { BackLink } from "@/components/v27/panel-ui";
 import type {
   PromoDiscountType,
   PromoProductType,
@@ -152,7 +148,7 @@ const PRODUCT_TYPE_LABEL: Record<PromoProductType, string> = {
 };
 
 const inputClass =
-  "w-full border border-black/[0.12] bg-white px-3 py-2.5 text-sm text-academy-gray-800 placeholder:text-academy-gray-400 focus:border-academy-orange focus:outline-none";
+  "block h-11 w-full min-w-0 rounded-xl bg-v27-canvas px-4 text-[15px] shadow-v27-ring outline-none placeholder:text-v27-muted/70 focus:ring-2 focus:ring-v27-orange";
 const selectClass = `${inputClass} appearance-none`;
 
 export function AutomaticPromosPanel() {
@@ -269,87 +265,79 @@ export function AutomaticPromosPanel() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <p className="max-w-xl text-sm text-academy-gray-500">
-          Sconti applicati <strong>in automatico</strong> al checkout su tutti i
-          pack o tutte le masterclass (o su un singolo prodotto). Nessun codice
-          da digitare. Sync automatico con Stripe.
-        </p>
-        <button
-          onClick={startCreate}
-          className="inline-flex items-center gap-2 bg-academy-orange px-5 py-2.5 text-[12px] font-bold tracking-wider text-white uppercase transition-opacity hover:opacity-90"
-        >
-          <IconPlus className="h-4 w-4" />
-          Nuova promo
-        </button>
-      </div>
+      {!editing && (
+        <>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <p className="max-w-xl text-sm text-v27-muted">
+              Sconti applicati <strong>in automatico</strong> al checkout su
+              tutti i pack o tutte le masterclass (o su un singolo prodotto).
+              Nessun codice da digitare. Sync automatico con Stripe.
+            </p>
+            <button
+              onClick={startCreate}
+              className={buttonClass("orange", "h-11 disabled:opacity-50")}
+            >
+              <Plus className="h-4 w-4" />
+              Nuova promo
+            </button>
+          </div>
 
-      {loading ? (
-        <p className="text-sm text-academy-gray-500">Caricamento…</p>
-      ) : promos.length === 0 ? (
-        <EmptyState onCreate={startCreate} />
-      ) : (
-        <div className="space-y-6">
-          {grouped.packs.length > 0 && (
-            <PromoGroup
-              title="Pack"
-              promos={grouped.packs}
-              onEdit={startEdit}
-              onToggle={toggleActive}
-              onDelete={remove}
-            />
+          {loading ? (
+            <p className="text-sm text-v27-muted">Caricamento…</p>
+          ) : promos.length === 0 ? (
+            <EmptyState onCreate={startCreate} />
+          ) : (
+            <div className="space-y-6">
+              {grouped.packs.length > 0 && (
+                <PromoGroup
+                  title="Pack"
+                  promos={grouped.packs}
+                  onEdit={startEdit}
+                  onToggle={toggleActive}
+                  onDelete={remove}
+                />
+              )}
+              {grouped.mc.length > 0 && (
+                <PromoGroup
+                  title="Masterclass"
+                  promos={grouped.mc}
+                  onEdit={startEdit}
+                  onToggle={toggleActive}
+                  onDelete={remove}
+                />
+              )}
+              {grouped.mcIntl.length > 0 && (
+                <PromoGroup
+                  title="Masterclass International"
+                  promos={grouped.mcIntl}
+                  onEdit={startEdit}
+                  onToggle={toggleActive}
+                  onDelete={remove}
+                />
+              )}
+              {grouped.fipe.length > 0 && (
+                <PromoGroup
+                  title="FIPE"
+                  promos={grouped.fipe}
+                  onEdit={startEdit}
+                  onToggle={toggleActive}
+                  onDelete={remove}
+                />
+              )}
+            </div>
           )}
-          {grouped.mc.length > 0 && (
-            <PromoGroup
-              title="Masterclass"
-              promos={grouped.mc}
-              onEdit={startEdit}
-              onToggle={toggleActive}
-              onDelete={remove}
-            />
-          )}
-          {grouped.mcIntl.length > 0 && (
-            <PromoGroup
-              title="Masterclass International"
-              promos={grouped.mcIntl}
-              onEdit={startEdit}
-              onToggle={toggleActive}
-              onDelete={remove}
-            />
-          )}
-          {grouped.fipe.length > 0 && (
-            <PromoGroup
-              title="FIPE"
-              promos={grouped.fipe}
-              onEdit={startEdit}
-              onToggle={toggleActive}
-              onDelete={remove}
-            />
-          )}
-        </div>
+        </>
       )}
 
-      {/* Modal */}
+      {/* Promo editor — full view (was a modal) */}
       {editing && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-md"
-          onClick={cancel}
-        >
-          <div
-            className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto bg-white shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-black/[0.06] bg-white px-6 py-4">
-              <h2 className="text-lg font-black text-academy-gray-800">
+        <div className="grid max-w-3xl gap-4">
+          <BackLink onClick={cancel}>Torna alle promo</BackLink>
+          <div className="rounded-v27-card bg-v27-surface shadow-v27-ring">
+            <div className="border-b border-v27-line px-6 py-4">
+              <h2 className="font-grotesk text-xl font-semibold">
                 {editingId ? "Modifica promo" : "Nuova promo"}
               </h2>
-              <button
-                onClick={cancel}
-                className="text-academy-gray-500 hover:text-academy-gray-800"
-                aria-label="Chiudi"
-              >
-                <IconClose className="h-5 w-5" />
-              </button>
             </div>
 
             <div className="space-y-5 p-6">
@@ -378,20 +366,18 @@ export function AutomaticPromosPanel() {
                         }
                         className={`flex flex-col items-start gap-1 border px-4 py-3 text-left transition-all ${
                           selected
-                            ? "border-academy-orange bg-academy-orange/10"
-                            : "border-black/[0.12] bg-white hover:border-black/30"
+                            ? "border-v27-orange bg-v27-peach"
+                            : "border-v27-line bg-v27-surface hover:bg-v27-peach"
                         }`}
                       >
                         <span
-                          className={`text-[10px] font-bold tracking-[0.2em] uppercase ${
-                            selected
-                              ? "text-academy-orange"
-                              : "text-academy-gray-500"
+                          className={`text-xs font-medium ${
+                            selected ? "text-v27-orange-ink" : "text-v27-muted"
                           }`}
                         >
                           {selected ? "✓ Selezionato" : "Categoria"}
                         </span>
-                        <span className="text-sm font-bold text-academy-gray-800">
+                        <span className="text-sm font-semibold text-v27-ink">
                           {PRODUCT_TYPE_LABEL[cat]}
                         </span>
                       </button>
@@ -410,20 +396,20 @@ export function AutomaticPromosPanel() {
                       onClick={() => setEditing({ ...editing, scope: "all" })}
                       className={`flex flex-col items-start gap-1 border px-4 py-3 text-left transition-all ${
                         editing.scope === "all"
-                          ? "border-academy-orange bg-academy-orange/10"
-                          : "border-black/[0.12] bg-white hover:border-black/30"
+                          ? "border-v27-orange bg-v27-peach"
+                          : "border-v27-line bg-v27-surface hover:bg-v27-peach"
                       }`}
                     >
                       <span
-                        className={`text-[10px] font-bold tracking-[0.2em] uppercase ${
+                        className={`text-xs font-medium ${
                           editing.scope === "all"
-                            ? "text-academy-orange"
-                            : "text-academy-gray-500"
+                            ? "text-v27-orange-ink"
+                            : "text-v27-muted"
                         }`}
                       >
                         {editing.scope === "all" ? "✓ Selezionato" : "Opzione"}
                       </span>
-                      <span className="text-sm font-bold text-academy-gray-800">
+                      <span className="text-sm font-semibold text-v27-ink">
                         {getProductLabel(editing.product_type, null)}
                       </span>
                     </button>
@@ -440,20 +426,20 @@ export function AutomaticPromosPanel() {
                       }}
                       className={`flex flex-col items-start gap-1 border px-4 py-3 text-left transition-all ${
                         editing.scope !== "all"
-                          ? "border-academy-orange bg-academy-orange/10"
-                          : "border-black/[0.12] bg-white hover:border-black/30"
+                          ? "border-v27-orange bg-v27-peach"
+                          : "border-v27-line bg-v27-surface hover:bg-v27-peach"
                       }`}
                     >
                       <span
-                        className={`text-[10px] font-bold tracking-[0.2em] uppercase ${
+                        className={`text-xs font-medium ${
                           editing.scope !== "all"
-                            ? "text-academy-orange"
-                            : "text-academy-gray-500"
+                            ? "text-v27-orange-ink"
+                            : "text-v27-muted"
                         }`}
                       >
                         {editing.scope !== "all" ? "✓ Selezionato" : "Opzione"}
                       </span>
-                      <span className="text-sm font-bold text-academy-gray-800">
+                      <span className="text-sm font-semibold text-v27-ink">
                         {editing.product_type === "pack"
                           ? "Solo un Pack specifico"
                           : editing.product_type === "masterclass_international"
@@ -603,20 +589,20 @@ export function AutomaticPromosPanel() {
               </Field>
 
               {/* Active toggle */}
-              <label className="flex items-center gap-3 border border-black/[0.08] bg-academy-gray-100/40 p-3">
+              <label className="rounded-xl flex items-center gap-3 border border-v27-line bg-v27-canvas/40 p-3">
                 <input
                   type="checkbox"
                   checked={editing.active}
                   onChange={(e) =>
                     setEditing({ ...editing, active: e.target.checked })
                   }
-                  className="h-4 w-4 accent-academy-orange"
+                  className="h-4 w-4 accent-[#F09226]"
                 />
                 <div className="flex-1">
-                  <p className="text-sm font-bold text-academy-gray-800">
+                  <p className="text-sm font-semibold text-v27-ink">
                     Promo attiva
                   </p>
-                  <p className="text-[11px] text-academy-gray-500">
+                  <p className="text-xs text-v27-muted">
                     Se attiva, viene applicata automaticamente al checkout e
                     mostrata sul sito. Sostituisce eventuali altre promo attive
                     sulla stessa categoria.
@@ -625,22 +611,22 @@ export function AutomaticPromosPanel() {
               </label>
 
               {error && (
-                <div className="border border-red-500/30 bg-red-500/5 px-4 py-3 text-[13px] text-red-700">
+                <div className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
                   {error}
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-black/[0.06] pt-4">
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-v27-line pt-4">
                 <button
                   onClick={cancel}
-                  className="border border-black/[0.12] bg-white px-4 py-2.5 text-[12px] font-bold tracking-wider text-academy-gray-700 uppercase hover:border-black/30"
+                  className="inline-flex h-11 items-center rounded-full bg-v27-canvas px-5 text-sm font-medium hover:bg-v27-peach"
                 >
                   Annulla
                 </button>
                 <button
                   onClick={save}
                   disabled={saving}
-                  className="inline-flex items-center gap-2 bg-academy-orange px-5 py-2.5 text-[12px] font-bold tracking-wider text-white uppercase hover:opacity-90 disabled:opacity-50"
+                  className={buttonClass("orange", "h-11 disabled:opacity-50")}
                 >
                   {saving
                     ? "Salvo…"
@@ -668,7 +654,7 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[10px] font-bold tracking-[0.2em] text-academy-gray-500 uppercase">
+      <span className="mb-1.5 block text-xs font-semibold text-v27-muted">
         {label}
       </span>
       {children}
@@ -691,64 +677,62 @@ function PromoGroup({
 }) {
   return (
     <div>
-      <h2 className="mb-3 text-[11px] font-bold tracking-[0.3em] text-academy-gray-500 uppercase">
-        {title}
-      </h2>
+      <h2 className="mb-3 text-xs font-semibold text-v27-muted">{title}</h2>
       <ul className="space-y-2">
         {promos.map((row) => (
           <li
             key={row.id}
-            className="border border-black/[0.08] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+            className="rounded-v27-card bg-v27-surface p-5 shadow-v27-ring"
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <div className="mb-1 flex flex-wrap items-center gap-2">
                   <span
-                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase ${
+                    className={`inline-flex items-center gap-1.5 rounded-v27-tag px-2.5 py-1 text-xs font-medium ${
                       row.active
                         ? "bg-emerald-500/10 text-emerald-700"
-                        : "bg-academy-gray-200/50 text-academy-gray-600"
+                        : "bg-v27-canvas text-v27-ink"
                     }`}
                   >
                     <span
                       className={`h-1.5 w-1.5 ${
-                        row.active ? "bg-emerald-500" : "bg-academy-gray-500"
+                        row.active ? "bg-emerald-500" : "bg-v27-muted"
                       }`}
                     />
                     {row.active ? "Attiva" : "Inattiva"}
                   </span>
-                  <span className="text-[11px] font-semibold text-academy-gray-500">
+                  <span className="text-xs font-semibold text-v27-muted">
                     {getProductLabel(row.product_type, row.slug)}
                   </span>
                 </div>
-                <h3 className="text-base font-bold text-academy-gray-800">
+                <h3 className="text-base font-semibold text-v27-ink">
                   {row.name}
                 </h3>
-                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-academy-gray-600">
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-v27-ink">
                   <span>
-                    <span className="text-academy-gray-400">Sconto:</span>{" "}
-                    <span className="font-bold text-academy-orange">
+                    <span className="text-v27-muted">Sconto:</span>{" "}
+                    <span className="font-semibold text-v27-orange-ink">
                       {row.discount_type === "amount"
                         ? `−${formatEUR(row.discount_value)}`
                         : `−${row.discount_value}%`}
                     </span>
                   </span>
                   <span>
-                    <span className="text-academy-gray-400">Scadenza:</span>{" "}
+                    <span className="text-v27-muted">Scadenza:</span>{" "}
                     <span className="font-semibold">
                       {formatDate(row.ends_at)}
                     </span>
                   </span>
                   {row.max_redemptions != null && (
                     <span>
-                      <span className="text-academy-gray-400">Max usi:</span>{" "}
+                      <span className="text-v27-muted">Max usi:</span>{" "}
                       <span className="font-semibold">
                         {row.max_redemptions}
                       </span>
                     </span>
                   )}
                   {row.stripe_coupon_id && (
-                    <span className="font-mono text-[10px] text-academy-gray-400">
+                    <span className="font-mono text-xs text-v27-muted">
                       stripe: {row.stripe_coupon_id}
                     </span>
                   )}
@@ -757,9 +741,9 @@ function PromoGroup({
               <div className="flex shrink-0 items-center gap-2">
                 <button
                   onClick={() => onToggle(row)}
-                  className={`inline-flex items-center gap-1.5 border px-3 py-2 text-[10px] font-bold tracking-wider uppercase transition-all ${
+                  className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-all ${
                     row.active
-                      ? "border-black/[0.1] bg-white text-academy-gray-700 hover:border-red-500/30 hover:text-red-600"
+                      ? "border-v27-line bg-white text-v27-ink hover:border-red-500/30 hover:text-red-600"
                       : "border-emerald-500/30 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
                   }`}
                   title={row.active ? "Disattiva" : "Attiva"}
@@ -768,26 +752,26 @@ function PromoGroup({
                     "Disattiva"
                   ) : (
                     <>
-                      <IconCheck className="h-3 w-3" />
+                      <Check className="h-3 w-3" />
                       Attiva
                     </>
                   )}
                 </button>
                 <button
                   onClick={() => onEdit(row)}
-                  className="border border-black/[0.1] bg-white p-2 text-academy-gray-500 transition-all hover:border-academy-orange/30 hover:text-academy-orange"
+                  className="rounded-xl border border-v27-line bg-white p-2 text-v27-muted transition-all hover:bg-v27-peach hover:text-v27-orange-ink"
                   aria-label="Modifica"
                   title="Modifica"
                 >
-                  <IconEdit className="h-3.5 w-3.5" />
+                  <Pencil className="h-3.5 w-3.5" />
                 </button>
                 <button
                   onClick={() => onDelete(row)}
-                  className="border border-black/[0.1] bg-white p-2 text-academy-gray-500 transition-all hover:border-red-500/30 hover:text-red-600"
+                  className="rounded-xl border border-v27-line bg-white p-2 text-v27-muted transition-all hover:border-red-500/30 hover:text-red-600"
                   aria-label="Elimina"
                   title="Elimina"
                 >
-                  <IconTrash className="h-3.5 w-3.5" />
+                  <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>
@@ -800,19 +784,19 @@ function PromoGroup({
 
 function EmptyState({ onCreate }: { onCreate: () => void }) {
   return (
-    <div className="border border-black/[0.08] bg-white p-12 text-center">
-      <h3 className="text-base font-bold text-academy-gray-800">
+    <div className="rounded-xl border border-v27-line bg-white p-12 text-center">
+      <h3 className="text-base font-semibold text-v27-ink">
         Nessuna promo automatica creata
       </h3>
-      <p className="mt-1 max-w-md mx-auto text-sm text-academy-gray-500">
+      <p className="mt-1 max-w-md mx-auto text-sm text-v27-muted">
         Crea la prima promo per offrire sconti automatici su tutti i pack o
         tutte le masterclass. Sync automatico con Stripe.
       </p>
       <button
         onClick={onCreate}
-        className="mt-5 inline-flex items-center gap-2 bg-academy-orange px-5 py-2.5 text-[12px] font-bold tracking-wider text-white uppercase hover:opacity-90"
+        className={buttonClass("orange", "h-11 disabled:opacity-50")}
       >
-        <IconPlus className="h-4 w-4" />
+        <Plus className="h-4 w-4" />
         Crea promo
       </button>
     </div>

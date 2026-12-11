@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Academy 2027 — Variante 04 · Minimal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Lexend:wght@200;300;400;500&family=JetBrains+Mono:wght@400&display=swap"
+      rel="stylesheet"
+    />
+    <script src="content.js"></script>
+    <style>
+      section > div { min-width: 0; }
+      :root {
+        --bg: #1a1a1a;
+        --bg2: #0a0a0a;
+        --line: #2c2c2e;
+        --t: #f5f5f7;
+        --t2: #8e8e93;
+        --t3: #636366;
+        --orange: #f09226;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        font-family: Lexend, system-ui, sans-serif;
+        font-weight: 300;
+        background: var(--bg);
+        color: var(--t);
+        -webkit-font-smoothing: antialiased;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      img {
+        display: block;
+        max-width: 100%;
+      }
+      ::selection {
+        background: var(--orange);
+        color: var(--bg);
+      }
+      .wrap {
+        width: min(1180px, 100% - 48px);
+        margin-inline: auto;
+      }
+      .mono {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 12px;
+        letter-spacing: 0.02em;
+        color: var(--t2);
+        text-transform: uppercase;
+      }
+      .o {
+        color: var(--orange);
+      }
+      .link {
+        display: inline-flex;
+        gap: 10px;
+        align-items: center;
+        font-size: 15px;
+        font-weight: 400;
+        padding-bottom: 4px;
+        border-bottom: 1px solid var(--t3);
+        transition: 0.25s;
+      }
+      .link:hover {
+        border-color: var(--orange);
+        gap: 16px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        height: 54px;
+        padding: 0 28px;
+        background: var(--orange);
+        color: var(--bg);
+        font-size: 15px;
+        font-weight: 500;
+        transition: 0.25s;
+      }
+      .btn:hover {
+        gap: 18px;
+      }
+      h1,
+      h2,
+      h3 {
+        font-weight: 300;
+        letter-spacing: -0.035em;
+        line-height: 1.02;
+      }
+      section {
+        border-top: 1px solid var(--line);
+        padding: 90px 0;
+        display: grid;
+        grid-template-columns: 220px 1fr;
+        gap: 40px;
+      }
+      section > .mono {
+        padding-top: 10px;
+      }
+      section h2 {
+        font-size: clamp(36px, 4.6vw, 64px);
+        margin-bottom: 40px;
+      }
+      section .lead {
+        color: var(--t2);
+        font-size: 17px;
+        line-height: 1.65;
+        max-width: 620px;
+      }
+
+      nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 84px;
+      }
+      nav img {
+        height: 14px;
+      }
+      nav .links {
+        display: flex;
+        gap: 36px;
+        font-size: 14px;
+        color: var(--t2);
+      }
+      nav .links a:hover {
+        color: var(--t);
+      }
+      nav .r {
+        display: flex;
+        gap: 28px;
+        align-items: center;
+        font-size: 14px;
+      }
+      nav .r a:last-child {
+        color: var(--orange);
+      }
+
+      .hero {
+        padding: 120px 0 80px;
+      }
+      .hero h1 {
+        font-size: clamp(56px, 10vw, 156px);
+        font-weight: 200;
+        margin: 34px 0 44px;
+      }
+      .hero h1 span {
+        font-weight: 500;
+      }
+      .hero .row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 40px;
+        align-items: end;
+      }
+      .hero p {
+        font-size: clamp(18px, 1.6vw, 22px);
+        line-height: 1.55;
+        color: var(--t2);
+        max-width: 560px;
+      }
+      .hero .ctas {
+        display: flex;
+        gap: 32px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .figure {
+        height: clamp(380px, 62vh, 640px);
+        min-height: 380px;
+        background: var(--img) center 35% / cover;
+        filter: grayscale(1) contrast(1.05);
+        position: relative;
+      }
+      .figure::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          180deg,
+          var(--bg) 0%,
+          transparent 25%,
+          transparent 70%,
+          var(--bg) 100%
+        );
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        border-bottom: 1px solid var(--line);
+      }
+      .stats div {
+        padding: 40px 0;
+        border-left: 1px solid var(--line);
+        padding-left: 28px;
+      }
+      .stats div:first-child {
+        border-left: 0;
+        padding-left: 0;
+      }
+      .stats b {
+        font-size: clamp(54px, 6vw, 88px);
+        font-weight: 200;
+        letter-spacing: -0.05em;
+        display: block;
+        line-height: 1;
+        margin-bottom: 14px;
+      }
+      .stats span {
+        font-size: 14px;
+      }
+      .stats small {
+        display: block;
+        color: var(--t2);
+        font-size: 13px;
+        margin-top: 2px;
+      }
+
+      .list {
+        list-style: none;
+        border-top: 1px solid var(--line);
+      }
+      .list li {
+        display: grid;
+        grid-template-columns: 60px 1fr;
+        padding: 22px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: clamp(18px, 1.8vw, 24px);
+        color: var(--t2);
+      }
+      .list li span:last-child {
+        text-decoration: line-through;
+        text-decoration-thickness: 1px;
+      }
+      .answer {
+        margin-top: 50px;
+        font-size: clamp(26px, 3vw, 40px);
+        line-height: 1.25;
+        max-width: 24ch;
+        font-weight: 300;
+        letter-spacing: -0.02em;
+      }
+
+      .rows {
+        border-top: 1px solid var(--line);
+      }
+      .r3 {
+        display: grid;
+        grid-template-columns: 1.2fr 1.6fr 140px;
+        gap: 30px;
+        padding: 28px 0;
+        border-bottom: 1px solid var(--line);
+        align-items: baseline;
+      }
+      .r3 h3 {
+        font-size: 22px;
+        font-weight: 400;
+        letter-spacing: -0.015em;
+      }
+      .r3 p {
+        color: var(--t2);
+        font-size: 15px;
+        line-height: 1.6;
+      }
+      .r3 .mono {
+        text-align: right;
+      }
+
+      .cohort-n {
+        display: flex;
+        align-items: baseline;
+        gap: 24px;
+        margin: 10px 0 40px;
+        flex-wrap: wrap;
+      }
+      .cohort-n b {
+        font-size: clamp(120px, 18vw, 240px);
+        font-weight: 200;
+        letter-spacing: -0.07em;
+        line-height: 0.8;
+        color: var(--orange);
+      }
+      .cohort-n span {
+        max-width: 320px;
+        color: var(--t2);
+        line-height: 1.6;
+      }
+      .cohort-n span em {
+        display: block;
+        font-style: normal;
+        color: var(--t);
+        margin-bottom: 6px;
+      }
+
+      .tgrid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1px;
+        background: var(--line);
+        border: 1px solid var(--line);
+      }
+      .tgrid div {
+        background: var(--bg);
+        padding: 0 0 20px;
+      }
+      .tgrid img {
+        aspect-ratio: 4/5;
+        object-fit: cover;
+        width: 100%;
+        filter: grayscale(1);
+        transition: filter 0.4s;
+      }
+      .tgrid div:hover img {
+        filter: none;
+      }
+      .tgrid h3 {
+        font-size: 16px;
+        font-weight: 400;
+        margin: 16px 18px 4px;
+        letter-spacing: -0.01em;
+      }
+      .tgrid p {
+        font-size: 12px;
+        color: var(--t2);
+        margin: 0 18px;
+        line-height: 1.5;
+      }
+
+      /* comparison */
+      .cmp {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 15px;
+      }
+      .cmp th,
+      .cmp td {
+        padding: 18px 16px;
+        border-bottom: 1px solid var(--line);
+        text-align: center;
+      }
+      .cmp th:first-child,
+      .cmp td:first-child {
+        text-align: left;
+        padding-left: 0;
+        color: var(--t2);
+        font-weight: 300;
+      }
+      .cmp thead th {
+        vertical-align: bottom;
+        padding-bottom: 26px;
+      }
+      .cmp .tier {
+        font-size: 30px;
+        font-weight: 300;
+        letter-spacing: -0.03em;
+        display: block;
+      }
+      .cmp .price {
+        font-size: 15px;
+        color: var(--t2);
+        display: block;
+        margin-top: 6px;
+        font-weight: 300;
+      }
+      .cmp .feat {
+        background: #222;
+      }
+      .cmp thead .feat {
+        border-top: 2px solid var(--orange);
+      }
+      .cmp .y {
+        color: var(--orange);
+      }
+      .cmp .n {
+        color: var(--t2);
+      }
+      .cmp tfoot td {
+        border: 0;
+        padding-top: 26px;
+      }
+      .cmp tfoot a {
+        display: block;
+        padding: 15px 0;
+        font-size: 14px;
+        font-weight: 500;
+        border: 1px solid var(--t3);
+        transition: 0.2s;
+      }
+      .cmp tfoot a:hover {
+        border-color: var(--t);
+      }
+      .cmp tfoot .feat a {
+        background: var(--orange);
+        border-color: var(--orange);
+        color: var(--bg);
+      }
+      .cmp .aud {
+        font-size: 12px;
+        color: var(--t2);
+        text-align: center;
+      }
+      .badge {
+        display: inline-block;
+        margin-bottom: 10px;
+        font-family: "JetBrains Mono";
+        font-size: 11px;
+        color: var(--orange);
+        text-transform: uppercase;
+      }
+
+      .blocks {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        border-top: 1px solid var(--line);
+      }
+      .blk {
+        padding: 30px 30px 10px 0;
+        border-right: 1px solid var(--line);
+      }
+      .blk + .blk {
+        padding-left: 30px;
+      }
+      .blk:last-child {
+        border-right: 0;
+      }
+      .blk h3 {
+        font-size: 34px;
+        font-weight: 400;
+        margin: 18px 0 6px;
+      }
+      .blk .ar {
+        color: var(--t2);
+        font-size: 14px;
+        margin-bottom: 18px;
+      }
+      .blk p {
+        font-size: 15px;
+        line-height: 1.6;
+        margin-bottom: 18px;
+      }
+      .blk ul {
+        list-style: none;
+        color: var(--t2);
+        font-size: 13.5px;
+        line-height: 1.55;
+        display: grid;
+        gap: 10px;
+        margin-bottom: 24px;
+      }
+      .chips {
+        display: flex;
+        gap: 40px;
+        margin-bottom: 50px;
+      }
+      .chips b {
+        font-size: 44px;
+        font-weight: 200;
+        letter-spacing: -0.04em;
+      }
+      .chips span {
+        color: var(--t2);
+        margin-left: 6px;
+      }
+
+      details {
+        border-bottom: 1px solid var(--line);
+      }
+      details:first-of-type {
+        border-top: 1px solid var(--line);
+      }
+      summary {
+        list-style: none;
+        cursor: pointer;
+        display: grid;
+        grid-template-columns: 50px 1fr 24px;
+        padding: 24px 0;
+        font-size: 18px;
+        font-weight: 300;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary .mono {
+        padding-top: 4px;
+      }
+      summary::after {
+        content: "+";
+        color: var(--t2);
+        font-size: 22px;
+        line-height: 1;
+        transition: 0.25s;
+      }
+      details[open] summary::after {
+        transform: rotate(45deg);
+        color: var(--orange);
+      }
+      summary:hover {
+        color: var(--orange);
+      }
+      details p {
+        padding: 0 60px 26px 50px;
+        color: var(--t2);
+        line-height: 1.75;
+        max-width: 760px;
+      }
+
+      footer {
+        border-top: 1px solid var(--line);
+        padding: 70px 0 30px;
+      }
+      .fg {
+        display: grid;
+        grid-template-columns: 1.5fr repeat(4, 1fr);
+        gap: 30px;
+      }
+      .fg img {
+        height: 14px;
+        margin-bottom: 18px;
+      }
+      .fg p {
+        color: var(--t2);
+        font-size: 14px;
+        line-height: 1.6;
+        max-width: 26ch;
+      }
+      .fg h4 {
+        margin-bottom: 16px;
+        font-weight: 400;
+      }
+      .fg li {
+        list-style: none;
+        font-size: 13px;
+        color: var(--t2);
+        margin-bottom: 10px;
+      }
+      .fb {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 70px;
+        font-size: 12px;
+        color: var(--t2);
+      }
+
+      .rv {
+        opacity: 0;
+        transition: opacity 1.2s ease;
+      }
+      .rv.in {
+        opacity: 1;
+      }
+      .hero > * {
+        animation: fade 1.4s both;
+      }
+      .hero > *:nth-child(2) {
+        animation-delay: 0.15s;
+      }
+      .hero > *:nth-child(3) {
+        animation-delay: 0.3s;
+      }
+      @keyframes fade {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+      }
+
+      @media (max-width: 900px) {
+        nav .links {
+          display: none;
+        }
+        section {
+          grid-template-columns: 1fr;
+          gap: 20px;
+          padding: 64px 0;
+        }
+        .hero {
+          padding: 70px 0 50px;
+        }
+        .hero .row {
+          grid-template-columns: 1fr;
+        }
+        .stats {
+          grid-template-columns: 1fr;
+        }
+        .stats div {
+          border-left: 0;
+          padding-left: 0;
+          border-top: 1px solid var(--line);
+          padding: 26px 0;
+        }
+        .stats div:first-child {
+          border-top: 0;
+        }
+        .r3 {
+          grid-template-columns: 1fr;
+          gap: 8px;
+        }
+        .r3 .mono {
+          text-align: left;
+        }
+        .tgrid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .blocks {
+          grid-template-columns: 1fr;
+        }
+        .blk,
+        .blk + .blk {
+          padding: 28px 0;
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+        }
+        .cmp-wrap {
+          overflow-x: auto;
+          margin-right: -24px;
+        }
+        .cmp {
+          min-width: 620px;
+        }
+        .fg {
+          grid-template-columns: 1fr 1fr;
+        }
+        details p {
+          padding-left: 0;
+          padding-right: 0;
+        }
+        .chips {
+          gap: 24px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script>
+      const A = window.ACADEMY;
+      const L = A.packs.list;
+      const rows = [
+        ["Functional Strength Master Trainer", [1, 1, 1]],
+        ["+ 2.0 CEU NSCA", [1, 1, 1]],
+        ["Personal Trainer FIPE", [0, 1, 1]],
+        ["2 Masterclass a scelta", [0, 1, 1]],
+        ["Vitto & Alloggio inclusi", [0, 0, 1]],
+        ["Accesso prioritario alla community", [0, 0, 1]],
+      ];
+      const cls = (p) => (p.hero ? "feat" : "");
+      $("#app").innerHTML = h`
+<div class="wrap">
+  <nav>
+    <img src="${ASSET}logo.svg" alt="Lacertosus Academy" />
+    <div class="links">${A.nav.map((n) => `<a href="${n.href}">${n.label}</a>`)}</div>
+    <div class="r"><a href="#">Accedi</a><a href="#pack">${A.hero.ctaPrimary} →</a></div>
+  </nav>
+
+  <header class="hero">
+    <div class="mono"><span class="o">●</span>&nbsp; ${A.hero.meta}</div>
+    <h1>${A.hero.titleA}<br /><span>${A.hero.titleB}</span></h1>
+    <div class="row">
+      <p>${A.hero.text}</p>
+      <div class="ctas"><a class="btn" href="#pack">${A.hero.ctaPrimary} <span>→</span></a><a class="link" href="#percorso">${A.hero.ctaSecondary}</a></div>
+    </div>
+  </header>
+</div>
+
+<div class="figure" style="--img:url('${PHOTO(PH.barbell, 2200)}')"></div>
+
+<div class="wrap">
+  <div class="stats">${A.stats.map((s) => `<div><b>${s.value}</b><span>${s.label}</span><small>${s.sub}</small></div>`)}</div>
+
+  <section id="perche" class="rv">
+    <div class="mono">01 — ${A.sector.label}</div>
+    <div>
+      <h2>${A.sector.titleA}<br /><span class="o">${A.sector.titleB}</span></h2>
+      <div class="mono" style="margin-bottom:16px">${A.sector.problemsLabel}</div>
+      <ul class="list">${A.sector.problems.map((p, i) => `<li><span class="mono">0${i + 1}</span><span>${p}</span></li>`)}</ul>
+      <div class="answer"><span class="o">✓</span> ${A.sector.answer}</div>
+    </div>
+  </section>
+
+  <section class="rv">
+    <div class="mono">02 — ${A.certs.label}</div>
+    <div>
+      <h2>${A.certs.pill}</h2>
+      <p class="lead" style="margin-bottom:40px">${A.certs.intro}</p>
+      <div class="rows">${A.certs.items.map((c) => `<div class="r3"><h3>${c.title}</h3><p>${c.text}</p><span class="mono">${c.pill}</span></div>`)}</div>
+    </div>
+  </section>
+
+  <section class="rv">
+    <div class="mono">03 — ${A.cohort.label}</div>
+    <div>
+      <div class="mono" style="margin-bottom:20px">${A.cohort.eyebrow}</div>
+      <h2 style="margin-bottom:20px">${A.cohort.title}</h2>
+      <p class="lead" style="color:var(--t);margin-bottom:14px">${A.cohort.lead}</p>
+      <p class="lead">${A.cohort.text}</p>
+      <div class="cohort-n" style="margin-top:60px"><b>${A.cohort.seats}</b><span><em>${A.cohort.seatsLabel}</em>${A.cohort.seatsText}<br /><span class="o" style="font-size:13px">● ${A.cohort.status}</span></span></div>
+      <div class="rows">${A.cohort.perks.map((p) => `<div class="r3"><h3>${p.title}</h3><p>${p.text}</p><span class="mono">${p.sub}</span></div>`)}</div>
+    </div>
+  </section>
+
+  <section id="docenti" class="rv">
+    <div class="mono">04 — ${A.teachers.label}</div>
+    <div>
+      <h2>${A.teachers.count} ${A.teachers.titleA}<br /><span style="color:var(--t2)">${A.teachers.titleB}</span></h2>
+      <div class="tgrid">${A.teachers.list.map((t) => `<div><img src="${ASSET}docenti/${t.img}" alt="${t.name}" loading="lazy" /><h3>${t.name}</h3><p>${t.role}</p></div>`)}</div>
+    </div>
+  </section>
+
+  <section id="pack" class="rv">
+    <div class="mono">05 — Pack</div>
+    <div>
+      <h2>${A.packs.titleA} <span class="o">${A.packs.titleB}</span></h2>
+      <p class="lead" style="margin-bottom:50px">${A.packs.intro}</p>
+      <div class="cmp-wrap"><table class="cmp">
+        <thead><tr><th></th>${L.map((p) => `<th class="${cls(p)}">${p.badge ? `<span class="badge">${p.badge}</span>` : ""}<span class="tier">${p.tier}</span><span class="price">${p.price}</span></th>`)}</tr></thead>
+        <tbody>
+          <tr><td>9 mesi</td>${L.map((p) => `<td class="${cls(p)}">${p.weekend} weekend</td>`)}</tr>
+          ${rows.map(([label, v]) => `<tr><td>${label}</td>${v.map((x, i) => `<td class="${cls(L[i])} ${x ? "y" : "n"}">${x ? "●" : "—"}</td>`).join("")}</tr>`)}
+          <tr><td></td>${L.map((p) => `<td class="${cls(p)} aud">${p.audience}</td>`)}</tr>
+        </tbody>
+        <tfoot><tr><td></td>${L.map((p) => `<td class="${cls(p)}"><a href="#">${p.cta}</a></td>`)}</tr></tfoot>
+      </table></div>
+    </div>
+  </section>
+
+  <section id="percorso" class="rv">
+    <div class="mono">06 — ${A.path.label}</div>
+    <div>
+      <h2>${A.path.title}</h2>
+      <p class="lead" style="margin-bottom:40px">${A.path.intro}</p>
+      <div class="chips">${A.path.stats.map((s) => `<div><b>${s.value}</b><span>${s.unit}</span></div>`)}</div>
+      <div class="blocks">${A.path.blocks.map((b) => `<div class="blk"><div class="mono">${b.num} · ${b.period}</div><h3>${b.name}</h3><div class="ar">${b.area} — ${b.tagline}</div><p>${b.objective}</p><ul>${b.items.map((x) => `<li>${x}</li>`).join("")}</ul><a class="link" href="#">${A.path.cta}</a></div>`)}</div>
+    </div>
+  </section>
+
+  <section id="faq" class="rv">
+    <div class="mono">07 — FAQ</div>
+    <div>
+      <h2>${A.faq.titleA} <span class="o">${A.faq.titleB}</span></h2>
+      <p class="lead" style="margin-bottom:40px">${A.faq.intro} <a class="link" style="color:var(--t)" href="mailto:${A.faq.email}">${A.faq.email} →</a></p>
+      ${A.faq.list.map(([q, a], i) => `<details><summary><span class="mono">${String(i + 1).padStart(2, "0")}</span><span>${q}</span></summary><p>${a}</p></details>`)}
+    </div>
+  </section>
+</div>
+
+<footer><div class="wrap">
+  <div class="fg">
+    <div><img src="${ASSET}logo.svg" alt="Lacertosus" /><p>${A.footer.tagline}</p></div>
+    ${A.footer.cols.map((c) => `<div><h4>${c.title}</h4><ul>${c.links.map((l) => `<li>${l}</li>`).join("")}</ul></div>`)}
+  </div>
+  <div class="fb"><span>${A.footer.copy}</span><span>${A.footer.project}</span></div>
+</div></footer>`;
+      const io = new IntersectionObserver(
+        (es) =>
+          es.forEach(
+            (e) =>
+              e.isIntersecting &&
+              (e.target.classList.add("in"), io.unobserve(e.target)),
+          ),
+        { threshold: 0.05 },
+      );
+      document.querySelectorAll(".rv").forEach((el) => io.observe(el));
+    </script>
+  </body>
+</html>

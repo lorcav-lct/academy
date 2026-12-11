@@ -4,8 +4,21 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { motion } from "framer-motion";
 import QRCode from "qrcode";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  Check,
+  CircleCheck,
+  Copy,
+  LoaderCircle,
+  Lock,
+  Mail,
+  QrCode,
+  RotateCcw,
+  SearchX,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getPackBySlug, type AcademyProduct } from "@/lib/constants/packs";
 import {
@@ -16,16 +29,21 @@ import {
 import { getWorkshopBySlug } from "@/lib/constants/workshops";
 import { getCourseBySlug } from "@/lib/constants/courses";
 import {
-  ORANGE,
-  ORANGE_RGB,
   TIER_LABEL,
   formatEur,
   getDisplayCents,
-  isBundleSlug,
   splitVat,
-  useTierTokens,
-  type TierTokens,
 } from "@/lib/checkout/theme";
+import {
+  buttonClass,
+  CONTAINER,
+  display,
+  ICON,
+  Mark,
+  Tag,
+} from "@/components/v27/ui";
+import { getProductIcon } from "@/components/v27/checkout/brand";
+import { CheckoutSteps } from "@/components/v27/checkout/steps";
 
 /* ──────────────────────────────────────────────────────────────
    Types
@@ -56,18 +74,6 @@ interface TicketRow {
 /* ──────────────────────────────────────────────────────────────
    Helpers
 ─────────────────────────────────────────────────────────────── */
-function getProductIcon(slug: string): string {
-  switch (slug) {
-    case "start":
-      return "/prodotto-academy-start.jpg";
-    case "pro":
-      return "/prodotto-academy-pro.jpg";
-    case "elite":
-      return "/prodotto-academy-elite.jpg";
-    default:
-      return "/prodotto-academy.jpg";
-  }
-}
 
 function formatDateLong(iso: string): string {
   return new Date(iso).toLocaleDateString("it-IT", {
@@ -94,151 +100,18 @@ function firstName(full: string | null | undefined): string {
 }
 
 /* ──────────────────────────────────────────────────────────────
-   Inline icons
-─────────────────────────────────────────────────────────────── */
-function IconCheckCircle({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden
-    >
-      <path d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-    </svg>
-  );
-}
-
-function IconMail({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.7}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden
-    >
-      <rect x="3" y="5" width="18" height="14" rx="1.5" />
-      <path d="m3.5 6 8.5 7 8.5-7" />
-    </svg>
-  );
-}
-
-function IconQR({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.7}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden
-    >
-      <rect x="3" y="3" width="7" height="7" rx="1" />
-      <rect x="14" y="3" width="7" height="7" rx="1" />
-      <rect x="3" y="14" width="7" height="7" rx="1" />
-      <path d="M14 14h3v3h-3zM20 14v3M14 20h7" />
-    </svg>
-  );
-}
-
-function IconCalendar({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.7}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden
-    >
-      <rect x="3" y="5" width="18" height="16" rx="1.5" />
-      <path d="M3 10h18M8 3v4M16 3v4" />
-    </svg>
-  );
-}
-
-function IconLock({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 18 18"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.6}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden
-    >
-      <rect x="3.5" y="8" width="11" height="7.5" rx="1" />
-      <path d="M6 8V5.5a3 3 0 0 1 6 0V8" />
-      <circle cx="9" cy="11.5" r="0.9" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
-function IconShieldCheck({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 18 18"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.6}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden
-    >
-      <path d="M9 1.8 2.5 4v4.5c0 4 2.8 7 6.5 7.7 3.7-.7 6.5-3.7 6.5-7.7V4L9 1.8z" />
-      <path d="m6.3 9 1.9 1.9 3.5-3.6" />
-    </svg>
-  );
-}
-
-function IconCopy({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 18 18"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.5}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden
-    >
-      <rect x="6" y="6" width="9" height="9" rx="1.2" />
-      <path d="M12 6V4.5a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h1.5" />
-    </svg>
-  );
-}
-
-/* ──────────────────────────────────────────────────────────────
-   Order Summary card (right column) — mirrors /checkout
+   Order summary — right column
 ─────────────────────────────────────────────────────────────── */
 function OrderSummary({
   pack,
   selectedWorkshopSlugs,
   amountCents,
   taxCents,
-  t,
 }: {
   pack: AcademyProduct | null;
   selectedWorkshopSlugs: string[];
   amountCents: number;
   taxCents: number | null;
-  t: TierTokens;
 }) {
   const grossCents =
     amountCents > 0 ? amountCents : pack ? getDisplayCents(pack) : 0;
@@ -251,7 +124,6 @@ function OrderSummary({
       ? `Pack ${tierLabel}`
       : pack.name
     : "Prodotto";
-
   const selectedWorkshops = selectedWorkshopSlugs
     .map((s) => getWorkshopBySlug(s))
     .filter((w): w is NonNullable<ReturnType<typeof getWorkshopBySlug>> =>
@@ -259,41 +131,13 @@ function OrderSummary({
     );
 
   return (
-    <div
-      className="overflow-hidden"
-      style={{
-        background: t.surfaceSolid,
-        border: `1px solid ${t.borderStrong}`,
-        boxShadow: t.shadow,
-      }}
-    >
-      {/* Top accent */}
-      <div
-        className="h-[2px] w-full"
-        style={{
-          background: `linear-gradient(90deg, ${ORANGE}, rgba(${ORANGE_RGB},0.08))`,
-        }}
-      />
-
-      <div className="p-6 md:p-7">
-        <p
-          className="mb-5 text-[0.6rem] font-black uppercase tracking-[0.34em]"
-          style={{ color: ORANGE }}
-        >
-          — Riepilogo ordine
-        </p>
-
-        {/* Line items */}
-        <div className="space-y-3">
-          <div className="flex items-start justify-between gap-3">
+    <div className="grid grid-cols-1 gap-3">
+      <div className="rounded-v27-card bg-v27-surface p-5 shadow-v27-ring sm:p-6">
+        <h2 className="font-grotesk text-lg font-semibold">Riepilogo ordine</h2>
+        <div className="mt-4 grid grid-cols-1 gap-3">
+          <div className="flex items-center gap-3">
             {pack && (
-              <div
-                className="relative aspect-square shrink-0 overflow-hidden"
-                style={{
-                  width: "44px",
-                  border: `1px solid ${t.border}`,
-                }}
-              >
+              <span className="relative size-11 flex-none overflow-hidden rounded-xl bg-v27-peach">
                 <Image
                   src={getProductIcon(pack.slug)}
                   alt={pack.name}
@@ -301,374 +145,213 @@ function OrderSummary({
                   sizes="44px"
                   className="object-cover"
                 />
-              </div>
+              </span>
             )}
-            <div className="min-w-0 flex-1">
-              <p
-                className="text-[0.95rem] font-bold leading-tight"
-                style={{ color: t.th }}
-              >
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold">
                 {itemLabel}
-              </p>
+              </span>
               {pack?.subtitle && (
-                <p
-                  className="mt-0.5 text-[0.72rem] leading-snug"
-                  style={{ color: t.ts }}
-                >
+                <span className="block truncate text-xs text-v27-muted">
                   {pack.subtitle}
-                </p>
+                </span>
               )}
-            </div>
-            <span
-              className="shrink-0 text-[0.95rem] font-black tabular-nums"
-              style={{ color: t.th }}
-            >
+            </span>
+            <span className="text-sm font-semibold tabular-nums">
               {grossCents > 0 ? formatEur(grossCents) : "—"}
             </span>
           </div>
-
           {selectedWorkshops.map((w) => (
             <div
               key={w.slug}
-              className="flex items-baseline justify-between gap-4 pt-1"
+              className="flex items-center justify-between gap-3 pl-14 text-sm"
             >
-              <div className="min-w-0 flex-1">
-                <p
-                  className="text-[0.78rem] font-semibold leading-tight"
-                  style={{ color: t.tb }}
-                >
-                  + {w.title}
-                </p>
-                <p
-                  className="mt-0.5 text-[0.66rem] leading-snug"
-                  style={{ color: t.ts }}
-                >
+              <span className="min-w-0">
+                <span className="block truncate">+ {w.title}</span>
+                <span className="block truncate text-xs text-v27-muted">
                   {w.trainerLabel}
-                </p>
-              </div>
-              <span
-                className="shrink-0 text-[0.78rem] font-bold tabular-nums"
-                style={{ color: t.ts }}
-              >
+                </span>
+              </span>
+              <span className="flex-none text-xs font-medium text-v27-muted">
                 Inclusa
               </span>
             </div>
           ))}
         </div>
 
-        <div className="my-5 h-px w-full" style={{ background: t.border }} />
-
-        {/* VAT breakdown */}
         {grossCents > 0 && (
-          <div className="space-y-1.5">
-            <div className="flex items-baseline justify-between text-[0.78rem]">
-              <span style={{ color: t.tb }}>Imponibile</span>
-              <span
-                className="font-semibold tabular-nums"
-                style={{ color: t.tb }}
-              >
-                {formatEur(netAmount, true)}
-              </span>
+          <div className="mt-5 grid gap-2 border-t border-v27-line pt-5 text-sm">
+            <div className="flex justify-between text-v27-muted">
+              <span>Imponibile</span>
+              <span className="tabular-nums">{formatEur(netAmount, true)}</span>
             </div>
-            <div className="flex items-baseline justify-between text-[0.78rem]">
-              <span style={{ color: t.tb }}>IVA</span>
-              <span
-                className="font-semibold tabular-nums"
-                style={{ color: t.tb }}
-              >
-                {formatEur(taxAmount, true)}
-              </span>
+            <div className="flex justify-between text-v27-muted">
+              <span>IVA</span>
+              <span className="tabular-nums">{formatEur(taxAmount, true)}</span>
             </div>
           </div>
         )}
 
-        {/* Total paid */}
-        <div
-          className="mt-5 flex items-baseline justify-between border-t pt-5"
-          style={{ borderColor: t.border }}
-        >
-          <span
-            className="text-[0.66rem] font-black uppercase tracking-[0.28em]"
-            style={{ color: t.ts }}
-          >
-            Totale pagato
-          </span>
-          <span
-            className="text-[1.6rem] font-black leading-none tracking-[-0.02em] tabular-nums"
-            style={{ color: t.th }}
-          >
+        <div className="mt-5 flex items-end justify-between gap-4 border-t border-v27-line pt-5">
+          <span className="text-sm font-medium">Totale pagato</span>
+          <span className="font-grotesk text-[34px] font-semibold leading-none tracking-[-0.02em] tabular-nums">
             {grossCents > 0 ? formatEur(grossCents) : "—"}
           </span>
         </div>
         {grossCents > 0 && (
-          <p
-            className="mt-1 text-right text-[0.62rem] font-semibold"
-            style={{ color: t.ts }}
-          >
-            IVA inclusa
-          </p>
+          <p className="mt-1 text-right text-xs text-v27-muted">IVA inclusa</p>
         )}
 
-        {/* Primary CTA */}
         <Link
           href="/account/tickets"
-          className="mt-6 inline-flex w-full items-center justify-between gap-3 px-6 py-4 text-[0.78rem] font-black uppercase tracking-[0.16em] transition-all duration-200 hover:opacity-90"
-          style={{ background: ORANGE, color: "#111" }}
+          className={buttonClass("orange", "mt-5 w-full")}
         >
-          <span>Vai ai miei ticket</span>
-          <span aria-hidden className="text-base">
-            →
-          </span>
+          Vai ai miei ticket <ArrowRight {...ICON} aria-hidden />
         </Link>
-        <Link
-          href="/account"
-          className="mt-2 inline-flex w-full items-center justify-center gap-2 px-6 py-3 text-[0.7rem] font-bold uppercase tracking-[0.16em] transition-opacity hover:opacity-70"
-          style={{
-            background: "transparent",
-            color: t.tb,
-            border: `1px solid ${t.border}`,
-          }}
-        >
+        <Link href="/account" className={buttonClass("white", "mt-2 w-full")}>
           Vai al mio account
         </Link>
       </div>
 
-      {/* Trust strip */}
-      <div
-        className="border-t"
-        style={{
-          borderColor: t.border,
-          background: t.surfaceSolid,
-        }}
-      >
+      <ul className="grid gap-2 rounded-v27-card bg-v27-surface p-5 shadow-v27-ring">
         {[
           {
-            Icon: IconLock,
+            Icon: Lock,
             title: "Pagamento crittografato",
             desc: "Stripe · standard PCI-DSS Level 1",
           },
           {
-            Icon: IconShieldCheck,
+            Icon: RotateCcw,
             title: "14 giorni di recesso",
             desc: "Cancellazione gratuita prima dell'inizio",
           },
-        ].map(({ Icon, title, desc }, i) => (
-          <div
-            key={title}
-            className="flex items-start gap-3.5 px-6 py-4 md:px-7"
-            style={{
-              borderTop: i > 0 ? `1px solid ${t.border}` : "none",
-            }}
-          >
-            <span
-              className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center"
-              style={{
-                background: `rgba(${ORANGE_RGB},0.1)`,
-                border: `1px solid rgba(${ORANGE_RGB},0.22)`,
-                color: ORANGE,
-              }}
-            >
-              <Icon />
+        ].map(({ Icon, title, desc }) => (
+          <li key={title} className="flex items-start gap-3">
+            <Icon
+              size={18}
+              strokeWidth={2.25}
+              className="mt-0.5 flex-none text-v27-orange-ink"
+              aria-hidden
+            />
+            <span>
+              <span className="block text-sm font-semibold">{title}</span>
+              <span className="block text-xs text-v27-muted">{desc}</span>
             </span>
-            <div className="min-w-0">
-              <p
-                className="text-[0.78rem] font-bold leading-tight"
-                style={{ color: t.th }}
-              >
-                {title}
-              </p>
-              <p
-                className="mt-1 text-[0.7rem] leading-snug"
-                style={{ color: t.ts }}
-              >
-                {desc}
-              </p>
-            </div>
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 }
 
 /* ──────────────────────────────────────────────────────────────
-   Confirmation hero card — left column top
+   Confirmation card — left column top
 ─────────────────────────────────────────────────────────────── */
 function ConfirmationHero({
   order,
-  t,
   onCopyOrderId,
   copied,
 }: {
   order: OrderRow;
-  t: TierTokens;
   onCopyOrderId: () => void;
   copied: boolean;
 }) {
   const paidAt = order.updated_at || order.created_at;
   return (
-    <div
-      className="overflow-hidden"
-      style={{
-        background: t.surface,
-        border: `1px solid ${t.border}`,
-      }}
-    >
-      <div
-        className="h-[2px] w-full"
-        style={{
-          background: `linear-gradient(90deg, ${ORANGE}, rgba(${ORANGE_RGB},0.05))`,
-        }}
-      />
-      <div className="p-6 md:p-8">
-        <div className="flex flex-wrap items-start gap-5">
-          <span
-            className="flex h-14 w-14 shrink-0 items-center justify-center"
-            style={{
-              background: `rgba(${ORANGE_RGB},0.12)`,
-              border: `1px solid rgba(${ORANGE_RGB},0.32)`,
-              color: ORANGE,
-            }}
-          >
-            <IconCheckCircle className="h-7 w-7" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p
-              className="text-[0.6rem] font-black uppercase tracking-[0.32em]"
-              style={{ color: ORANGE }}
-            >
-              — Pagamento ricevuto
-            </p>
-            <h2
-              className="mt-2 font-black leading-tight tracking-[-0.02em]"
-              style={{
-                fontSize: "clamp(1.3rem, 2.6vw, 1.8rem)",
-                color: t.th,
-              }}
-            >
-              Sei dentro. Benvenutə in Lacertosus Academy.
-            </h2>
-            <p
-              className="mt-2 text-[0.92rem] leading-snug"
-              style={{ color: t.tb }}
-            >
-              Abbiamo ricevuto il pagamento e generato i tuoi ticket QR. Una
-              copia della conferma è già nella tua casella email.
-            </p>
-          </div>
+    <section className="rounded-v27-card bg-v27-ink p-6 text-white sm:p-8">
+      <div className="flex items-start gap-4">
+        <CircleCheck
+          size={36}
+          strokeWidth={1.75}
+          className="flex-none text-v27-orange"
+          aria-hidden
+        />
+        <div>
+          <p className="text-xs font-medium text-v27-orange">
+            Pagamento ricevuto
+          </p>
+          <h2 className="mt-1 font-grotesk text-[26px] font-semibold leading-tight tracking-[-0.02em]">
+            Sei dentro. Benvenutə in Lacertosus Academy.
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-white/70">
+            Abbiamo ricevuto il pagamento e generato i tuoi ticket QR. Una copia
+            della conferma è già nella tua casella email.
+          </p>
         </div>
-
-        <div
-          className="mt-6 grid gap-px overflow-hidden"
-          style={{
-            background: t.border,
-            border: `1px solid ${t.border}`,
-            gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
-          }}
-        >
-          <div className="px-4 py-3" style={{ background: t.surfaceSolid }}>
-            <p
-              className="text-[0.55rem] font-black uppercase tracking-[0.28em]"
-              style={{ color: t.ts }}
-            >
-              Ordine
-            </p>
+      </div>
+      <dl className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="rounded-xl bg-white/[0.06] p-3">
+          <dt className="text-xs text-white/60">Ordine</dt>
+          <dd>
             <button
               type="button"
               onClick={onCopyOrderId}
-              className="mt-1 inline-flex items-center gap-1.5 text-left font-mono text-[0.85rem] font-bold transition-colors hover:opacity-80"
-              style={{ color: t.th }}
               title="Copia codice ordine"
+              className="mt-0.5 inline-flex items-center gap-1.5 font-mono text-sm font-semibold"
             >
               <span>#{shortId(order.id)}</span>
-              <IconCopy className="h-3.5 w-3.5 opacity-50" />
-              {copied && (
-                <span
-                  className="text-[0.6rem] font-bold uppercase tracking-[0.18em]"
-                  style={{ color: ORANGE }}
-                >
+              {copied ? (
+                <span className="text-xs font-sans text-v27-orange">
                   Copiato
                 </span>
+              ) : (
+                <Copy size={13} strokeWidth={2.25} aria-hidden />
               )}
             </button>
-          </div>
-          <div className="px-4 py-3" style={{ background: t.surfaceSolid }}>
-            <p
-              className="text-[0.55rem] font-black uppercase tracking-[0.28em]"
-              style={{ color: t.ts }}
-            >
-              Data
-            </p>
-            <p
-              className="mt-1 text-[0.85rem] font-bold tabular-nums"
-              style={{ color: t.th }}
-            >
-              {formatDateLong(paidAt)}
-            </p>
-            <p className="text-[0.66rem] tabular-nums" style={{ color: t.ts }}>
-              {formatTime(paidAt)}
-            </p>
-          </div>
-          <div className="px-4 py-3" style={{ background: t.surfaceSolid }}>
-            <p
-              className="text-[0.55rem] font-black uppercase tracking-[0.28em]"
-              style={{ color: t.ts }}
-            >
-              Email conferma
-            </p>
-            <p
-              className="mt-1 truncate text-[0.85rem] font-bold"
-              style={{ color: t.th }}
-              title={order.billing_email ?? ""}
-            >
-              {order.billing_email ?? "—"}
-            </p>
-          </div>
-          <div className="px-4 py-3" style={{ background: t.surfaceSolid }}>
-            <p
-              className="text-[0.55rem] font-black uppercase tracking-[0.28em]"
-              style={{ color: t.ts }}
-            >
-              Metodo
-            </p>
-            <p
-              className="mt-1 text-[0.85rem] font-bold"
-              style={{ color: t.th }}
-            >
-              Stripe
-            </p>
-            <p className="text-[0.66rem]" style={{ color: t.ts }}>
-              Pagamento sicuro
-            </p>
-          </div>
+          </dd>
         </div>
-      </div>
-    </div>
+        <div className="rounded-xl bg-white/[0.06] p-3">
+          <dt className="text-xs text-white/60">Data</dt>
+          <dd className="mt-0.5 text-sm font-semibold">
+            {formatDateLong(paidAt)}
+            <span className="block text-xs font-normal text-white/60">
+              {formatTime(paidAt)}
+            </span>
+          </dd>
+        </div>
+        <div className="min-w-0 rounded-xl bg-white/[0.06] p-3">
+          <dt className="text-xs text-white/60">Email conferma</dt>
+          <dd
+            className="mt-0.5 truncate text-sm font-semibold"
+            title={order.billing_email ?? ""}
+          >
+            {order.billing_email ?? "—"}
+          </dd>
+        </div>
+        <div className="rounded-xl bg-white/[0.06] p-3">
+          <dt className="text-xs text-white/60">Metodo</dt>
+          <dd className="mt-0.5 text-sm font-semibold">
+            Stripe
+            <span className="block text-xs font-normal text-white/60">
+              Pagamento sicuro
+            </span>
+          </dd>
+        </div>
+      </dl>
+    </section>
   );
 }
 
 /* ──────────────────────────────────────────────────────────────
-   Next steps timeline
+   Next steps
 ─────────────────────────────────────────────────────────────── */
 function NextSteps({
-  t,
   email,
   ticketCount,
 }: {
-  t: TierTokens;
   email: string | null;
   ticketCount: number;
 }) {
   const steps = [
     {
-      Icon: IconMail,
+      Icon: Mail,
       title: "Controlla la tua email",
       body: email
         ? `Abbiamo inviato la conferma a ${email}. Se non la vedi entro qualche minuto, controlla lo spam.`
         : "Abbiamo inviato la conferma alla tua casella di posta. Se non la vedi entro qualche minuto, controlla lo spam.",
     },
     {
-      Icon: IconQR,
+      Icon: QrCode,
       title:
         ticketCount > 0
           ? `${ticketCount} ticket QR pronti nel tuo account`
@@ -676,130 +359,73 @@ function NextSteps({
       body: "Mostra il QR al check-in di ogni weekend. Li trovi sempre nell'area Ticket.",
     },
     {
-      Icon: IconCalendar,
+      Icon: CalendarDays,
       title: "Salva le date in calendario",
       body: "Riceverai una email con calendario e indicazioni operative prima di ogni weekend formativo.",
     },
   ];
-
   return (
-    <div
-      className="overflow-hidden"
-      style={{
-        background: t.surface,
-        border: `1px solid ${t.border}`,
-      }}
-    >
-      <div className="p-6 md:p-7">
-        <p
-          className="mb-5 text-[0.6rem] font-black uppercase tracking-[0.32em]"
-          style={{ color: ORANGE }}
-        >
-          — Cosa succede ora
-        </p>
-        <ol className="space-y-4">
-          {steps.map(({ Icon, title, body }, i) => (
-            <li key={title} className="flex items-start gap-4">
-              <span
-                className="relative flex h-9 w-9 shrink-0 items-center justify-center"
-                style={{
-                  background: `rgba(${ORANGE_RGB},0.1)`,
-                  border: `1px solid rgba(${ORANGE_RGB},0.28)`,
-                  color: ORANGE,
-                }}
-              >
-                <Icon className="h-4 w-4" />
-                <span
-                  className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center text-[0.5rem] font-black"
-                  style={{ background: ORANGE, color: "#111" }}
-                >
-                  {i + 1}
-                </span>
+    <section className="rounded-v27-card bg-v27-surface p-5 shadow-v27-ring sm:p-6">
+      <h2 className="font-grotesk text-lg font-semibold">Cosa succede ora</h2>
+      <ol className="mt-4 grid gap-4">
+        {steps.map(({ Icon, title, body }, i) => (
+          <li key={title} className="flex gap-4">
+            <span className="grid size-10 flex-none place-items-center rounded-xl bg-v27-peach text-v27-orange-ink">
+              <Icon size={18} strokeWidth={2.25} aria-hidden />
+            </span>
+            <span>
+              <span className="block text-sm font-semibold">
+                <span className="sr-only">{i + 1}. </span>
+                {title}
               </span>
-              <div className="min-w-0 flex-1">
-                <p
-                  className="text-[0.92rem] font-bold leading-tight"
-                  style={{ color: t.th }}
-                >
-                  {title}
-                </p>
-                <p
-                  className="mt-1 text-[0.78rem] leading-snug"
-                  style={{ color: t.tb }}
-                >
-                  {body}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </div>
+              <span className="mt-0.5 block text-sm text-v27-muted">
+                {body}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <Link
+        href="/calendario?vista=miei"
+        className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-v27-orange-ink"
+      >
+        {/* TODO(copy) */}
+        Apri il tuo calendario{" "}
+        <ArrowRight size={15} strokeWidth={2.25} aria-hidden />
+      </Link>
+    </section>
   );
 }
 
 /* ──────────────────────────────────────────────────────────────
    Deposit balance card — shown after a caparra payment (no tickets yet)
 ─────────────────────────────────────────────────────────────── */
-function DepositBalanceCard({
-  t,
-  deadlineIso,
-}: {
-  t: TierTokens;
-  deadlineIso: string;
-}) {
+function DepositBalanceCard({ deadlineIso }: { deadlineIso: string }) {
   const deadline = formatDeadline(deadlineIso);
-
   return (
-    <div
-      className="overflow-hidden"
-      style={{ background: t.surface, border: `1px solid ${t.border}` }}
-    >
-      <div
-        className="h-[2px] w-full"
-        style={{
-          background: `linear-gradient(90deg, ${ORANGE}, rgba(${ORANGE_RGB},0.05))`,
-        }}
-      />
-      <div className="p-6 md:p-7">
-        <p
-          className="text-[0.6rem] font-black uppercase tracking-[0.32em]"
-          style={{ color: ORANGE }}
-        >
-          — Prossimo passo · Saldo
-        </p>
-        <h3
-          className="mt-2 text-[1.05rem] font-black leading-tight"
-          style={{ color: t.th }}
-        >
-          Completa il saldo per attivare l&apos;iscrizione
-        </h3>
-        <p
-          className="mt-2 text-[0.85rem] leading-[1.6]"
-          style={{ color: t.tb }}
-        >
-          La caparra blocca il posto ma non genera ancora i ticket. Salda
-          l&apos;importo rimanente <strong>entro il {deadline}</strong>: lo
-          sconto di 500€ è già collegato al tuo account e verrà applicato
-          automaticamente. Al pagamento riceverai i ticket QR.
-        </p>
-        <Link
-          href="/account/orders"
-          className="mt-5 inline-flex items-center gap-2 px-6 py-3.5 text-[0.74rem] font-black uppercase tracking-[0.16em] transition-opacity hover:opacity-90"
-          style={{ background: ORANGE, color: "#111" }}
-        >
-          <span>Completa il saldo</span>
-          <span aria-hidden>→</span>
-        </Link>
-      </div>
-    </div>
+    <section className="rounded-v27-card bg-v27-peach p-6 ring-2 ring-v27-orange sm:p-8">
+      <Tag variant="orange">Prossimo passo · Saldo</Tag>
+      <h3 className="mt-4 font-grotesk text-2xl font-semibold tracking-[-0.02em]">
+        Completa il saldo per attivare l&apos;iscrizione
+      </h3>
+      <p className="mt-2 text-[15px] leading-relaxed text-v27-ink/80">
+        La caparra blocca il posto ma non genera ancora i ticket. Salda
+        l&apos;importo rimanente{" "}
+        <strong className="font-semibold">entro il {deadline}</strong>: lo
+        sconto di 500€ è già collegato al tuo account e verrà applicato
+        automaticamente. Al pagamento riceverai i ticket QR.
+      </p>
+      <Link href="/account/orders" className={buttonClass("ink", "mt-6")}>
+        Completa il saldo <ArrowRight {...ICON} aria-hidden />
+      </Link>
+    </section>
   );
 }
 
 /* ──────────────────────────────────────────────────────────────
    Tickets card — list with QR preview
 ─────────────────────────────────────────────────────────────── */
-function TicketsCard({ tickets, t }: { tickets: TicketRow[]; t: TierTokens }) {
+function TicketsCard({ tickets }: { tickets: TicketRow[] }) {
   const [qrMap, setQrMap] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -823,55 +449,31 @@ function TicketsCard({ tickets, t }: { tickets: TicketRow[]; t: TierTokens }) {
   }, [tickets]);
 
   return (
-    <div
-      className="overflow-hidden"
-      style={{
-        background: t.surface,
-        border: `1px solid ${t.border}`,
-      }}
-    >
-      <div className="flex items-baseline justify-between gap-3 px-6 pt-6 md:px-7">
-        <p
-          className="text-[0.6rem] font-black uppercase tracking-[0.32em]"
-          style={{ color: ORANGE }}
-        >
-          — I tuoi ticket · {tickets.length}
-        </p>
+    <section className="rounded-v27-card bg-v27-surface p-5 shadow-v27-ring sm:p-6">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-grotesk text-lg font-semibold">
+          I tuoi ticket · {tickets.length}
+        </h2>
         <Link
           href="/account/tickets"
-          className="text-[0.66rem] font-bold uppercase tracking-[0.22em] transition-opacity hover:opacity-70"
-          style={{ color: ORANGE }}
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-v27-orange-ink"
         >
-          Vedi tutti →
+          Vedi tutti <ArrowRight size={15} strokeWidth={2.25} aria-hidden />
         </Link>
       </div>
-
       {tickets.length === 0 ? (
-        <div className="px-6 pb-6 pt-4 md:px-7">
-          <div
-            className="flex items-center gap-3 px-4 py-4"
-            style={{
-              border: `1px dashed ${t.border}`,
-              background: t.tipBg,
-            }}
-          >
-            <span
-              className="flex h-8 w-8 shrink-0 items-center justify-center"
-              style={{
-                background: `rgba(${ORANGE_RGB},0.1)`,
-                color: ORANGE,
-              }}
-            >
-              <IconQR className="h-4 w-4" />
-            </span>
-            <p className="text-[0.82rem] leading-snug" style={{ color: t.tb }}>
-              Generazione ticket in corso. Compariranno qui e nella tua area
-              Ticket entro pochi secondi.
-            </p>
-          </div>
-        </div>
+        <p className="mt-4 flex items-center gap-3 rounded-xl bg-v27-canvas p-4 text-sm text-v27-muted">
+          <LoaderCircle
+            size={18}
+            strokeWidth={2.25}
+            className="flex-none motion-safe:animate-spin"
+            aria-hidden
+          />
+          Generazione ticket in corso. Compariranno qui e nella tua area Ticket
+          entro pochi secondi.
+        </p>
       ) : (
-        <ul className="grid gap-3 p-5 md:p-6 lg:grid-cols-2">
+        <ul className="mt-4 grid gap-2 sm:grid-cols-2">
           {tickets.map((ticket) => {
             const course = getCourseBySlug(ticket.course_id ?? "");
             const product = ticket.course_id
@@ -881,71 +483,50 @@ function TicketsCard({ tickets, t }: { tickets: TicketRow[]; t: TierTokens }) {
               course?.title ?? product?.name ?? ticket.course_id ?? "Ticket";
             const subtitle = course?.subtitle ?? product?.subtitle ?? "";
             const dataUrl = qrMap[ticket.id];
-
             return (
               <li
                 key={ticket.id}
-                className="flex flex-col overflow-hidden"
-                style={{
-                  background: t.surfaceSolid,
-                  border: `1px solid ${t.border}`,
-                }}
+                className="flex items-center gap-3 rounded-xl bg-v27-canvas p-3"
               >
-                <div
-                  className="flex items-center justify-center bg-white px-4 py-5"
-                  style={{
-                    borderBottom: `1px solid ${t.border}`,
-                  }}
-                >
-                  {dataUrl ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={dataUrl}
-                      alt={`QR ${title}`}
-                      className="h-32 w-32"
-                    />
-                  ) : (
-                    <div
-                      className="flex h-32 w-32 items-center justify-center text-[0.62rem] font-bold uppercase tracking-[0.2em]"
-                      style={{
-                        background: "#f5f5f5",
-                        color: "#aaa",
-                      }}
-                    >
-                      QR…
-                    </div>
-                  )}
-                </div>
-                <div className="p-4">
-                  <p
-                    className="text-[0.6rem] font-black uppercase tracking-[0.28em]"
-                    style={{ color: ORANGE }}
-                  >
+                {dataUrl ? (
+                  <Image
+                    src={dataUrl}
+                    alt={`QR ${title}`}
+                    width={240}
+                    height={240}
+                    unoptimized
+                    className="size-16 flex-none rounded-lg bg-white p-1 [image-rendering:pixelated]"
+                  />
+                ) : (
+                  <span className="grid size-16 flex-none place-items-center rounded-lg bg-white text-xs text-v27-muted">
+                    QR…
+                  </span>
+                )}
+                <span className="min-w-0">
+                  <span className="block text-xs text-v27-orange-ink">
                     Lacertosus Academy
-                  </p>
-                  <p
-                    className="mt-1 truncate text-[0.92rem] font-bold leading-tight"
-                    style={{ color: t.th }}
+                  </span>
+                  <span
+                    className="block truncate text-sm font-semibold"
                     title={title}
                   >
                     {title}
-                  </p>
+                  </span>
                   {subtitle && (
-                    <p
-                      className="mt-0.5 truncate text-[0.7rem]"
-                      style={{ color: t.ts }}
+                    <span
+                      className="block truncate text-xs text-v27-muted"
                       title={subtitle}
                     >
                       {subtitle}
-                    </p>
+                    </span>
                   )}
-                </div>
+                </span>
               </li>
             );
           })}
         </ul>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -953,11 +534,9 @@ function TicketsCard({ tickets, t }: { tickets: TicketRow[]; t: TierTokens }) {
    Loading / error full-screen states
 ─────────────────────────────────────────────────────────────── */
 function FullScreenState({
-  t,
   variant,
   onRetry,
 }: {
-  t: TierTokens;
   variant: "loading" | "polling" | "missing" | "notfound";
   onRetry?: () => void;
 }) {
@@ -983,88 +562,50 @@ function FullScreenState({
   const isWaiting = variant === "loading" || variant === "polling";
 
   return (
-    <section
-      className="relative flex min-h-screen items-center pt-24"
-      style={{ background: t.bg }}
-    >
-      <div className="mx-auto max-w-md px-[5%] text-center md:px-10">
+    <div data-design="v27" className="text-v27-ink">
+      <div className={`${CONTAINER} pb-24 pt-12`}>
         <div
-          className="mx-auto mb-5 flex h-14 w-14 items-center justify-center"
-          style={{
-            background: `rgba(${ORANGE_RGB},0.1)`,
-            border: `1px solid rgba(${ORANGE_RGB},0.3)`,
-            color: ORANGE,
-          }}
+          role={isWaiting ? "status" : undefined}
+          className="mx-auto max-w-[640px] rounded-v27-panel bg-v27-surface p-8 shadow-v27-ring sm:p-12"
         >
-          {isWaiting ? (
-            <svg
-              viewBox="0 0 24 24"
-              width="22"
-              height="22"
-              fill="none"
-              className="animate-spin"
-            >
-              <circle
-                cx="12"
-                cy="12"
-                r="9"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeOpacity="0.25"
+          <span className="grid size-14 place-items-center rounded-2xl bg-v27-peach text-v27-orange-ink">
+            {isWaiting ? (
+              <LoaderCircle
+                size={26}
+                strokeWidth={2.25}
+                className="motion-safe:animate-spin"
+                aria-hidden
               />
-              <path
-                d="M21 12a9 9 0 0 0-9-9"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
-          ) : (
-            <IconCheckCircle className="h-6 w-6" />
-          )}
-        </div>
-        <p
-          className="mb-2 text-[0.6rem] font-black uppercase tracking-[0.34em]"
-          style={{ color: ORANGE }}
-        >
-          — Conferma ordine
-        </p>
-        <h1
-          className="mb-3 font-black tracking-[-0.02em]"
-          style={{
-            fontSize: "clamp(1.4rem, 3vw, 2rem)",
-            color: t.th,
-          }}
-        >
-          {title}
-        </h1>
-        <p className="text-[0.95rem]" style={{ color: t.tb }}>
-          {body}
-        </p>
-        <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-          {onRetry && (
-            <button
-              type="button"
-              onClick={onRetry}
-              className="inline-flex items-center gap-2 px-5 py-3 text-[0.7rem] font-black uppercase tracking-[0.18em] transition-opacity hover:opacity-90"
-              style={{ background: ORANGE, color: "#111" }}
-            >
-              Riprova
-            </button>
-          )}
-          <Link
-            href="/account/orders"
-            className="inline-flex items-center gap-2 px-5 py-3 text-[0.7rem] font-bold uppercase tracking-[0.18em] transition-opacity hover:opacity-70"
-            style={{
-              border: `1px solid ${t.border}`,
-              color: t.tb,
-            }}
-          >
-            Vai ai miei ordini
-          </Link>
+            ) : (
+              <SearchX size={26} strokeWidth={2.25} aria-hidden />
+            )}
+          </span>
+          <div className="mt-6">
+            <Tag>Conferma ordine</Tag>
+          </div>
+          <h1 className={display("mt-4 text-[clamp(30px,4vw,44px)]")}>
+            {title}
+          </h1>
+          <p className="mt-4 text-[15px] leading-relaxed text-v27-muted">
+            {body}
+          </p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            {onRetry && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className={buttonClass("ink")}
+              >
+                Riprova
+              </button>
+            )}
+            <Link href="/account/orders" className={buttonClass("white")}>
+              Vai ai miei ordini
+            </Link>
+          </div>
         </div>
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -1097,10 +638,6 @@ export function ConfermaContent() {
       cancelled = true;
     };
   }, []);
-
-  // Theme tokens — guess from URL fallback while loading, then update once order is in
-  const packSlugForTheme = order?.pack_id ?? "default";
-  const t = useTierTokens(packSlugForTheme, isBundleSlug(packSlugForTheme));
 
   const startedAtRef = useRef<number>(Date.now());
 
@@ -1181,14 +718,13 @@ export function ConfermaContent() {
   }
 
   // ── Early states ─────────────────────────────────────────────
-  if (phase === "missing") return <FullScreenState t={t} variant="missing" />;
-  if (phase === "loading") return <FullScreenState t={t} variant="loading" />;
+  if (phase === "missing") return <FullScreenState variant="missing" />;
+  if (phase === "loading") return <FullScreenState variant="loading" />;
   if (phase === "polling" && !order)
-    return <FullScreenState t={t} variant="polling" />;
+    return <FullScreenState variant="polling" />;
   if (phase === "notfound")
     return (
       <FullScreenState
-        t={t}
         variant="notfound"
         onRetry={() => {
           startedAtRef.current = Date.now();
@@ -1197,7 +733,7 @@ export function ConfermaContent() {
       />
     );
 
-  if (!order) return <FullScreenState t={t} variant="loading" />;
+  if (!order) return <FullScreenState variant="loading" />;
 
   const customerName = firstName(order.billing_name);
   const selectedWorkshopSlugs = order.selected_workshop_ids ?? [];
@@ -1205,216 +741,112 @@ export function ConfermaContent() {
   const isDeposit = order.payment_plan === "deposit";
 
   return (
-    <>
-      {/* ─── Top breadcrumb bar ───────────────────────────────── */}
-      <div
-        className="sticky top-0 z-30 border-b"
-        style={{
-          background: t.headerBg,
-          borderColor: t.border,
-          backdropFilter: "blur(14px)",
-          WebkitBackdropFilter: "blur(14px)",
-          marginTop: "5rem",
-        }}
-      >
-        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-[5%] py-3 md:px-10">
+    <div data-design="v27" className="text-v27-ink">
+      <div className={`${CONTAINER} pb-24 pt-6 lg:pt-10`}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/account"
-            className="inline-flex items-center gap-2 text-[0.66rem] font-bold uppercase tracking-[0.22em] transition-opacity hover:opacity-70"
-            style={{ color: t.tb }}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-v27-muted hover:text-v27-ink"
           >
-            <span aria-hidden>←</span>
-            <span>Vai al tuo account</span>
+            <ArrowLeft size={15} strokeWidth={2.25} aria-hidden /> Vai al tuo
+            account
           </Link>
-          <div className="hidden items-center gap-2 text-[0.62rem] font-bold uppercase tracking-[0.22em] md:flex">
-            <span style={{ color: t.ts }}>1. Riepilogo</span>
-            <span style={{ color: t.ts }}>·</span>
-            <span style={{ color: t.ts }}>2. Pagamento</span>
-            <span style={{ color: t.ts }}>·</span>
-            <span style={{ color: ORANGE }}>3.</span>
-            <span style={{ color: t.th }}>Conferma</span>
-          </div>
-          <div
-            className="text-[0.62rem] font-bold uppercase tracking-[0.22em]"
-            style={{ color: ORANGE }}
+          <CheckoutSteps active={3} />
+          <span className="hidden items-center gap-1.5 text-xs font-medium text-v27-muted sm:inline-flex">
+            <Check size={14} strokeWidth={2.5} aria-hidden /> Confermato
+          </span>
+        </div>
+
+        <header className="mt-8 max-w-[760px]">
+          <Tag>Ordine confermato · #{shortId(order.id)}</Tag>
+          <h1 className={display("mt-4 text-[clamp(34px,4.6vw,60px)]")}>
+            {customerName ? `Grazie ${customerName}.` : "Grazie."}{" "}
+            <Mark>
+              {isDeposit
+                ? "Il tuo posto è bloccato."
+                : "Il tuo posto è confermato."}
+            </Mark>
+          </h1>
+          <p className="mt-4 text-[15px] leading-relaxed text-v27-muted">
+            {isDeposit
+              ? `Abbiamo ricevuto la caparra di 500€${
+                  pack
+                    ? ` per il Pack ${TIER_LABEL[pack.slug] ?? pack.name}`
+                    : ""
+                }. L'iscrizione si attiva al saldo dell'importo rimanente: lo completi quando vuoi dalla tua area riservata.`
+              : pack
+                ? `Hai acquistato il ${
+                    pack.type === "bundle"
+                      ? `Pack ${TIER_LABEL[pack.slug] ?? pack.name}`
+                      : pack.name
+                  }. Sotto trovi i dettagli, i tuoi ticket e i prossimi passi.`
+                : "Sotto trovi i dettagli del tuo ordine, i tuoi ticket e i prossimi passi."}
+          </p>
+        </header>
+
+        {isPolling && (
+          <p
+            role="status"
+            className="mt-6 flex items-center gap-3 rounded-v27-tile bg-v27-peach px-4 py-3 text-sm"
           >
-            ✓ Confermato
+            <LoaderCircle
+              size={18}
+              strokeWidth={2.25}
+              className="flex-none text-v27-orange-ink motion-safe:animate-spin"
+              aria-hidden
+            />
+            {isDeposit
+              ? "Stiamo finalizzando il pagamento con Stripe — un momento. Puoi rimanere su questa pagina."
+              : "Stiamo finalizzando il pagamento con Stripe — i ticket compariranno tra pochi secondi. Puoi rimanere su questa pagina."}
+          </p>
+        )}
+
+        <div className="mt-8 grid grid-cols-1 items-start gap-6 md:grid-cols-[minmax(0,1fr)_340px] lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-8">
+          <div className="grid min-w-0 grid-cols-1 gap-4">
+            <ConfirmationHero
+              order={order}
+              onCopyOrderId={handleCopyOrderId}
+              copied={copied}
+            />
+            {isDeposit ? (
+              <DepositBalanceCard deadlineIso={balanceDeadline} />
+            ) : (
+              <>
+                <TicketsCard tickets={tickets} />
+                <NextSteps
+                  email={order.billing_email}
+                  ticketCount={tickets.length}
+                />
+              </>
+            )}
+            <p className="rounded-v27-card bg-v27-surface p-5 text-sm leading-relaxed text-v27-muted shadow-v27-ring">
+              <span className="font-semibold text-v27-ink">
+                Hai bisogno di aiuto?
+              </span>{" "}
+              Scrivici a{" "}
+              <a
+                href="mailto:academy@lacertosus.com"
+                className="font-semibold text-v27-orange-ink underline underline-offset-2"
+              >
+                academy@lacertosus.com
+              </a>{" "}
+              citando il codice ordine{" "}
+              <span className="font-mono font-semibold text-v27-ink">
+                #{shortId(order.id)}
+              </span>
+              . Ti rispondiamo entro 24h lavorative.
+            </p>
           </div>
+          <aside className="min-w-0 md:sticky md:top-28">
+            <OrderSummary
+              pack={pack}
+              selectedWorkshopSlugs={selectedWorkshopSlugs}
+              amountCents={order.amount_cents}
+              taxCents={order.tax_cents}
+            />
+          </aside>
         </div>
       </div>
-
-      {/* ─── Main grid ─────────────────────────────────────────── */}
-      <section
-        className="relative pb-24 pt-12 md:pt-16"
-        style={{ background: t.bg }}
-      >
-        <div className="mx-auto max-w-[1280px] px-[5%] md:px-10">
-          {/* Page header */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="mb-8 md:mb-10"
-          >
-            <span
-              className="mb-3 block text-[0.7rem] font-black uppercase tracking-[0.34em]"
-              style={{ color: ORANGE }}
-            >
-              — Ordine confermato · #{shortId(order.id)}
-            </span>
-            <h1
-              className="font-black leading-[0.98] tracking-[-0.025em]"
-              style={{
-                fontSize: "clamp(1.8rem, 4.4vw, 3.2rem)",
-                color: t.th,
-              }}
-            >
-              {customerName ? `Grazie ${customerName}.` : "Grazie."}{" "}
-              <span style={{ color: t.tb, fontWeight: 800 }}>
-                {isDeposit
-                  ? "Il tuo posto è bloccato."
-                  : "Il tuo posto è confermato."}
-              </span>
-            </h1>
-            <p
-              className="mt-3 text-[0.95rem] leading-[1.65]"
-              style={{ color: t.tb }}
-            >
-              {isDeposit
-                ? `Abbiamo ricevuto la caparra di 500€${
-                    pack
-                      ? ` per il Pack ${TIER_LABEL[pack.slug] ?? pack.name}`
-                      : ""
-                  }. L'iscrizione si attiva al saldo dell'importo rimanente: lo completi quando vuoi dalla tua area riservata.`
-                : pack
-                  ? `Hai acquistato il ${
-                      pack.type === "bundle"
-                        ? `Pack ${TIER_LABEL[pack.slug] ?? pack.name}`
-                        : pack.name
-                    }. Sotto trovi i dettagli, i tuoi ticket e i prossimi passi.`
-                  : "Sotto trovi i dettagli del tuo ordine, i tuoi ticket e i prossimi passi."}
-            </p>
-          </motion.div>
-
-          {/* Polling banner — shown if webhook is still finalizing */}
-          {isPolling && (
-            <div
-              className="mb-6 flex items-center gap-3 px-5 py-3"
-              style={{
-                background: `rgba(${ORANGE_RGB},0.08)`,
-                border: `1px solid rgba(${ORANGE_RGB},0.3)`,
-              }}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                width="16"
-                height="16"
-                fill="none"
-                className="shrink-0 animate-spin"
-                style={{ color: ORANGE }}
-              >
-                <circle
-                  cx="12"
-                  cy="12"
-                  r="9"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeOpacity="0.25"
-                />
-                <path
-                  d="M21 12a9 9 0 0 0-9-9"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-              </svg>
-              <p
-                className="text-[0.78rem] leading-snug"
-                style={{ color: t.tb }}
-              >
-                {isDeposit
-                  ? "Stiamo finalizzando il pagamento con Stripe — un momento. Puoi rimanere su questa pagina."
-                  : "Stiamo finalizzando il pagamento con Stripe — i ticket compariranno tra pochi secondi. Puoi rimanere su questa pagina."}
-              </p>
-            </div>
-          )}
-
-          <div className="grid gap-6 md:grid-cols-[1fr_320px] md:gap-8 lg:grid-cols-[1fr_400px] lg:gap-10">
-            {/* ═══ LEFT — Confirmation + tickets + next steps ═══ */}
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.05 }}
-              className="space-y-5"
-            >
-              <ConfirmationHero
-                order={order}
-                t={t}
-                onCopyOrderId={handleCopyOrderId}
-                copied={copied}
-              />
-
-              {isDeposit ? (
-                <DepositBalanceCard t={t} deadlineIso={balanceDeadline} />
-              ) : (
-                <>
-                  <TicketsCard tickets={tickets} t={t} />
-
-                  <NextSteps
-                    t={t}
-                    email={order.billing_email}
-                    ticketCount={tickets.length}
-                  />
-                </>
-              )}
-
-              {/* Support callout */}
-              <div
-                className="px-6 py-5 text-[0.78rem] leading-[1.65]"
-                style={{
-                  background: t.tipBg,
-                  border: `1px dashed ${t.border}`,
-                  color: t.tb,
-                }}
-              >
-                <p className="font-bold" style={{ color: t.th }}>
-                  Hai bisogno di aiuto?
-                </p>
-                <p className="mt-1">
-                  Scrivici a{" "}
-                  <a
-                    href="mailto:academy@lacertosus.com"
-                    style={{ color: ORANGE, textDecoration: "underline" }}
-                  >
-                    academy@lacertosus.com
-                  </a>{" "}
-                  citando il codice ordine{" "}
-                  <span className="font-mono font-bold" style={{ color: t.th }}>
-                    #{shortId(order.id)}
-                  </span>
-                  . Ti rispondiamo entro 24h lavorative.
-                </p>
-              </div>
-            </motion.div>
-
-            {/* ═══ RIGHT — Sticky summary ═══════════════════════ */}
-            <motion.aside
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.1 }}
-              className="mx-auto w-full max-w-[480px] md:mx-0 md:max-w-none md:sticky md:top-32 md:self-start"
-            >
-              <OrderSummary
-                pack={pack}
-                selectedWorkshopSlugs={selectedWorkshopSlugs}
-                amountCents={order.amount_cents}
-                taxCents={order.tax_cents}
-                t={t}
-              />
-            </motion.aside>
-          </div>
-        </div>
-      </section>
-    </>
+    </div>
   );
 }

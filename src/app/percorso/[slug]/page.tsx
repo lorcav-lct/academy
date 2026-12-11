@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { COURSES, getCourseBySlug } from "@/lib/constants/courses";
-import { PercorsoBlockDetail } from "@/components/percorso/percorso-block-detail";
+import { BlockDetail } from "@/components/v27/percorso/block-detail";
+import { CONTAINER } from "@/components/v27/ui";
 import { MetaViewContent } from "@/components/analytics/meta-view-content";
 
 interface PageProps {
@@ -45,13 +46,11 @@ export default async function BlockPage({ params }: PageProps) {
   const nextCourse = idx < sorted.length - 1 ? sorted[idx + 1] : null;
 
   return (
-    <>
+    <div data-design="v27" className="text-v27-ink">
       <MetaViewContent contentId={course.slug} contentName={course.title} />
-      <PercorsoBlockDetail
-        course={course}
-        prevCourse={prevCourse}
-        nextCourse={nextCourse}
-      />
-    </>
+      <div className={`${CONTAINER} pb-24`}>
+        <BlockDetail course={course} prev={prevCourse} next={nextCourse} />
+      </div>
+    </div>
   );
 }

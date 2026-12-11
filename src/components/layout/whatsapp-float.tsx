@@ -3,15 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
-const WHATSAPP_NUMBER = "393487758065";
-const PHONE_NUMBER = "+393487758065";
-const PHONE_HREF = `tel:${PHONE_NUMBER}`;
+export const WHATSAPP_NUMBER = "393487758065";
+export const PHONE_NUMBER = "+393487758065";
+export const PHONE_HREF = `tel:${PHONE_NUMBER}`;
 const WHATSAPP_GREEN = "#25D366";
 const WHATSAPP_GREEN_DARK = "#128C7E";
 const WHATSAPP_TEAL = "#075E54";
-const DEFAULT_MSG = "ACADEMY - ";
+export const DEFAULT_MSG = "ACADEMY - ";
 
-function WhatsAppGlyph({ size = 22 }: { size?: number }) {
+export function WhatsAppGlyph({ size = 22 }: { size?: number }) {
   return (
     <svg
       viewBox="0 0 24 24"

@@ -7,14 +7,9 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { PRODUCTS } from "@/lib/constants/packs";
-import {
-  IconClose,
-  IconPlus,
-  IconTrash,
-  IconCheck,
-  IconCopy,
-  IconTicket,
-} from "../../../_components/icons";
+import { Check, Copy, Plus, Ticket, Trash2 } from "lucide-react";
+import { buttonClass } from "@/components/v27/ui";
+import { BackLink } from "@/components/v27/panel-ui";
 import type { CouponCodeRow, CouponDiscountType } from "@/lib/coupons/types";
 
 type FormFields = {
@@ -76,7 +71,7 @@ function formatDate(iso: string | null): string {
 }
 
 const inputClass =
-  "w-full border border-black/[0.12] bg-white px-3 py-2.5 text-sm text-academy-gray-800 placeholder:text-academy-gray-400 focus:border-academy-orange focus:outline-none";
+  "block h-11 w-full min-w-0 rounded-xl bg-v27-canvas px-4 text-[15px] shadow-v27-ring outline-none placeholder:text-v27-muted/70 focus:ring-2 focus:ring-v27-orange";
 const selectClass = `${inputClass} appearance-none`;
 
 export function CouponCodesPanel() {
@@ -224,185 +219,177 @@ export function CouponCodesPanel() {
 
   return (
     <div className="space-y-6">
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <p className="max-w-xl text-sm text-academy-gray-500">
-          Codici <strong>digitabili dal cliente</strong> al checkout. Codice
-          personalizzato o generato in automatico, usabile n volte, con
-          scadenza. Validi su qualsiasi prodotto o su uno specifico.
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={quickCreate}
-            disabled={saving}
-            className="inline-flex items-center gap-2 border border-academy-orange bg-academy-orange/10 px-4 py-2.5 text-[12px] font-bold tracking-wider text-academy-orange uppercase transition-colors hover:bg-academy-orange/20 disabled:opacity-50"
-            title="10% · 1 uso · 7 giorni · qualsiasi prodotto"
-          >
-            <IconTicket className="h-4 w-4" />
-            Coupon rapido 10%
-          </button>
-          <button
-            onClick={() => {
-              setForm(emptyForm());
-              setError(null);
-            }}
-            className="inline-flex items-center gap-2 bg-academy-orange px-5 py-2.5 text-[12px] font-bold tracking-wider text-white uppercase transition-opacity hover:opacity-90"
-          >
-            <IconPlus className="h-4 w-4" />
-            Nuovo coupon
-          </button>
-        </div>
-      </div>
-
-      {error && !form && (
-        <div className="border border-red-500/30 bg-red-500/5 px-4 py-3 text-[13px] text-red-700">
-          {error}
-        </div>
-      )}
-
-      {/* Lista */}
-      {loading ? (
-        <p className="text-sm text-academy-gray-500">Caricamento…</p>
-      ) : sorted.length === 0 ? (
-        <EmptyState onQuick={quickCreate} saving={saving} />
-      ) : (
-        <ul className="space-y-2">
-          {sorted.map((row) => {
-            const exhausted =
-              row.max_redemptions != null &&
-              row.times_redeemed >= row.max_redemptions;
-            return (
-              <li
-                key={row.id}
-                className="border border-black/[0.08] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+      {!form && (
+        <>
+          {/* Toolbar */}
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <p className="max-w-xl text-sm text-v27-muted">
+              Codici <strong>digitabili dal cliente</strong> al checkout. Codice
+              personalizzato o generato in automatico, usabile n volte, con
+              scadenza. Validi su qualsiasi prodotto o su uno specifico.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={quickCreate}
+                disabled={saving}
+                className="rounded-xl inline-flex items-center gap-2 border border-v27-orange bg-v27-peach px-4 py-2.5 text-sm font-semibold text-v27-orange-ink transition-colors hover:bg-v27-peach disabled:opacity-50"
+                title="10% · 1 uso · 7 giorni · qualsiasi prodotto"
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase ${
-                          row.active && !exhausted
-                            ? "bg-emerald-500/10 text-emerald-700"
-                            : "bg-academy-gray-200/50 text-academy-gray-600"
-                        }`}
-                      >
-                        <span
-                          className={`h-1.5 w-1.5 ${
-                            row.active && !exhausted
-                              ? "bg-emerald-500"
-                              : "bg-academy-gray-500"
+                <Ticket className="h-4 w-4" />
+                Coupon rapido 10%
+              </button>
+              <button
+                onClick={() => {
+                  setForm(emptyForm());
+                  setError(null);
+                }}
+                className={buttonClass("orange", "h-11 disabled:opacity-50")}
+              >
+                <Plus className="h-4 w-4" />
+                Nuovo coupon
+              </button>
+            </div>
+          </div>
+
+          {error && !form && (
+            <div className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+              {error}
+            </div>
+          )}
+
+          {/* Lista */}
+          {loading ? (
+            <p className="text-sm text-v27-muted">Caricamento…</p>
+          ) : sorted.length === 0 ? (
+            <EmptyState onQuick={quickCreate} saving={saving} />
+          ) : (
+            <ul className="space-y-2">
+              {sorted.map((row) => {
+                const exhausted =
+                  row.max_redemptions != null &&
+                  row.times_redeemed >= row.max_redemptions;
+                return (
+                  <li
+                    key={row.id}
+                    className="rounded-v27-card bg-v27-surface p-5 shadow-v27-ring"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-v27-tag px-2.5 py-1 text-xs font-medium ${
+                              row.active && !exhausted
+                                ? "bg-emerald-500/10 text-emerald-700"
+                                : "bg-v27-canvas text-v27-ink"
+                            }`}
+                          >
+                            <span
+                              className={`h-1.5 w-1.5 ${
+                                row.active && !exhausted
+                                  ? "bg-emerald-500"
+                                  : "bg-v27-muted"
+                              }`}
+                            />
+                            {exhausted
+                              ? "Esaurito"
+                              : row.active
+                                ? "Attivo"
+                                : "Disattivato"}
+                          </span>
+                          <span className="text-xs font-semibold text-v27-muted">
+                            {productLabel(row.product_slug)}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <code className="bg-v27-canvas px-2.5 py-1 font-mono text-base font-semibold text-v27-ink">
+                            {row.code}
+                          </code>
+                          <button
+                            onClick={() => copyCode(row)}
+                            className="rounded-xl inline-flex items-center gap-1 border border-v27-line bg-white px-2 py-1.5 text-xs font-semibold text-v27-muted transition-all hover:bg-v27-peach hover:text-v27-orange-ink"
+                            title="Copia codice"
+                          >
+                            {copiedId === row.id ? (
+                              <>
+                                <Check className="h-3 w-3" /> Copiato
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3" /> Copia
+                              </>
+                            )}
+                          </button>
+                        </div>
+                        <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-v27-ink">
+                          <span>
+                            <span className="text-v27-muted">Sconto:</span>{" "}
+                            <span className="font-semibold text-v27-orange-ink">
+                              {formatDiscount(row)}
+                            </span>
+                          </span>
+                          <span>
+                            <span className="text-v27-muted">Usi:</span>{" "}
+                            <span className="font-semibold">
+                              {row.times_redeemed}
+                              {row.max_redemptions != null
+                                ? ` / ${row.max_redemptions}`
+                                : " / ∞"}
+                            </span>
+                          </span>
+                          <span>
+                            <span className="text-v27-muted">Scadenza:</span>{" "}
+                            <span className="font-semibold">
+                              {formatDate(row.expires_at)}
+                            </span>
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <button
+                          onClick={() => toggleActive(row)}
+                          className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-all ${
+                            row.active
+                              ? "border-v27-line bg-white text-v27-ink hover:border-red-500/30 hover:text-red-600"
+                              : "border-emerald-500/30 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
                           }`}
-                        />
-                        {exhausted
-                          ? "Esaurito"
-                          : row.active
-                            ? "Attivo"
-                            : "Disattivato"}
-                      </span>
-                      <span className="text-[11px] font-semibold text-academy-gray-500">
-                        {productLabel(row.product_slug)}
-                      </span>
+                          title={row.active ? "Disattiva" : "Attiva"}
+                        >
+                          {row.active ? (
+                            "Disattiva"
+                          ) : (
+                            <>
+                              <Check className="h-3 w-3" />
+                              Attiva
+                            </>
+                          )}
+                        </button>
+                        <button
+                          onClick={() => remove(row)}
+                          className="rounded-xl border border-v27-line bg-white p-2 text-v27-muted transition-all hover:border-red-500/30 hover:text-red-600"
+                          aria-label="Elimina"
+                          title="Elimina"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <code className="bg-academy-gray-100 px-2.5 py-1 font-mono text-base font-bold tracking-wider text-academy-gray-800">
-                        {row.code}
-                      </code>
-                      <button
-                        onClick={() => copyCode(row)}
-                        className="inline-flex items-center gap-1 border border-black/[0.1] bg-white px-2 py-1.5 text-[10px] font-bold tracking-wider text-academy-gray-500 uppercase transition-all hover:border-academy-orange/30 hover:text-academy-orange"
-                        title="Copia codice"
-                      >
-                        {copiedId === row.id ? (
-                          <>
-                            <IconCheck className="h-3 w-3" /> Copiato
-                          </>
-                        ) : (
-                          <>
-                            <IconCopy className="h-3 w-3" /> Copia
-                          </>
-                        )}
-                      </button>
-                    </div>
-                    <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-academy-gray-600">
-                      <span>
-                        <span className="text-academy-gray-400">Sconto:</span>{" "}
-                        <span className="font-bold text-academy-orange">
-                          {formatDiscount(row)}
-                        </span>
-                      </span>
-                      <span>
-                        <span className="text-academy-gray-400">Usi:</span>{" "}
-                        <span className="font-semibold">
-                          {row.times_redeemed}
-                          {row.max_redemptions != null
-                            ? ` / ${row.max_redemptions}`
-                            : " / ∞"}
-                        </span>
-                      </span>
-                      <span>
-                        <span className="text-academy-gray-400">Scadenza:</span>{" "}
-                        <span className="font-semibold">
-                          {formatDate(row.expires_at)}
-                        </span>
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <button
-                      onClick={() => toggleActive(row)}
-                      className={`inline-flex items-center gap-1.5 border px-3 py-2 text-[10px] font-bold tracking-wider uppercase transition-all ${
-                        row.active
-                          ? "border-black/[0.1] bg-white text-academy-gray-700 hover:border-red-500/30 hover:text-red-600"
-                          : "border-emerald-500/30 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                      }`}
-                      title={row.active ? "Disattiva" : "Attiva"}
-                    >
-                      {row.active ? (
-                        "Disattiva"
-                      ) : (
-                        <>
-                          <IconCheck className="h-3 w-3" />
-                          Attiva
-                        </>
-                      )}
-                    </button>
-                    <button
-                      onClick={() => remove(row)}
-                      className="border border-black/[0.1] bg-white p-2 text-academy-gray-500 transition-all hover:border-red-500/30 hover:text-red-600"
-                      aria-label="Elimina"
-                      title="Elimina"
-                    >
-                      <IconTrash className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
       )}
 
-      {/* Modal nuovo coupon */}
+      {/* New coupon — full view (was a modal) */}
       {form && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-md"
-          onClick={() => setForm(null)}
-        >
-          <div
-            className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto bg-white shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-black/[0.06] bg-white px-6 py-4">
-              <h2 className="text-lg font-black text-academy-gray-800">
+        <div className="grid max-w-2xl gap-4">
+          <BackLink onClick={() => setForm(null)}>Torna ai coupon</BackLink>
+          <div className="rounded-v27-card bg-v27-surface shadow-v27-ring">
+            <div className="border-b border-v27-line px-6 py-4">
+              <h2 className="font-grotesk text-xl font-semibold">
                 Nuovo codice coupon
               </h2>
-              <button
-                onClick={() => setForm(null)}
-                className="text-academy-gray-500 hover:text-academy-gray-800"
-                aria-label="Chiudi"
-              >
-                <IconClose className="h-5 w-5" />
-              </button>
             </div>
 
             <div className="space-y-5 p-6">
@@ -515,7 +502,7 @@ export function CouponCodesPanel() {
                     onClick={() =>
                       setForm({ ...form, expires_at: inDaysLocal(days) })
                     }
-                    className="border border-black/[0.12] bg-white px-3 py-1.5 text-[11px] font-bold tracking-wider text-academy-gray-600 uppercase hover:border-academy-orange/40 hover:text-academy-orange"
+                    className="rounded-xl border border-v27-line bg-white px-3 py-1.5 text-xs font-semibold text-v27-ink hover:bg-v27-peach hover:text-v27-orange-ink"
                   >
                     +{days} giorni
                   </button>
@@ -524,7 +511,7 @@ export function CouponCodesPanel() {
                   <button
                     type="button"
                     onClick={() => setForm({ ...form, expires_at: "" })}
-                    className="px-3 py-1.5 text-[11px] font-bold tracking-wider text-academy-gray-400 uppercase hover:text-red-600"
+                    className="px-3 py-1.5 text-xs font-semibold text-v27-muted hover:text-red-600"
                   >
                     Rimuovi scadenza
                   </button>
@@ -532,22 +519,22 @@ export function CouponCodesPanel() {
               </div>
 
               {error && (
-                <div className="border border-red-500/30 bg-red-500/5 px-4 py-3 text-[13px] text-red-700">
+                <div className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
                   {error}
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-black/[0.06] pt-4">
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-v27-line pt-4">
                 <button
                   onClick={() => setForm(null)}
-                  className="border border-black/[0.12] bg-white px-4 py-2.5 text-[12px] font-bold tracking-wider text-academy-gray-700 uppercase hover:border-black/30"
+                  className="inline-flex h-11 items-center rounded-full bg-v27-canvas px-5 text-sm font-medium hover:bg-v27-peach"
                 >
                   Annulla
                 </button>
                 <button
                   onClick={save}
                   disabled={saving}
-                  className="inline-flex items-center gap-2 bg-academy-orange px-5 py-2.5 text-[12px] font-bold tracking-wider text-white uppercase hover:opacity-90 disabled:opacity-50"
+                  className={buttonClass("orange", "h-11 disabled:opacity-50")}
                 >
                   {saving ? "Creo…" : "Crea coupon"}
                 </button>
@@ -571,7 +558,7 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[10px] font-bold tracking-[0.2em] text-academy-gray-500 uppercase">
+      <span className="mb-1.5 block text-xs font-semibold text-v27-muted">
         {label}
       </span>
       {children}
@@ -587,20 +574,20 @@ function EmptyState({
   saving: boolean;
 }) {
   return (
-    <div className="border border-black/[0.08] bg-white p-12 text-center">
-      <h3 className="text-base font-bold text-academy-gray-800">
+    <div className="rounded-xl border border-v27-line bg-white p-12 text-center">
+      <h3 className="text-base font-semibold text-v27-ink">
         Nessun codice coupon
       </h3>
-      <p className="mt-1 max-w-md mx-auto text-sm text-academy-gray-500">
+      <p className="mt-1 max-w-md mx-auto text-sm text-v27-muted">
         Genera il primo codice. Il “Coupon rapido” crea uno sconto del 10%
         valido 7 giorni, usabile una volta, su qualsiasi prodotto.
       </p>
       <button
         onClick={onQuick}
         disabled={saving}
-        className="mt-5 inline-flex items-center gap-2 bg-academy-orange px-5 py-2.5 text-[12px] font-bold tracking-wider text-white uppercase hover:opacity-90 disabled:opacity-50"
+        className={buttonClass("orange", "h-11 disabled:opacity-50")}
       >
-        <IconTicket className="h-4 w-4" />
+        <Ticket className="h-4 w-4" />
         Crea coupon rapido 10%
       </button>
     </div>

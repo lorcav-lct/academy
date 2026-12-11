@@ -1,19 +1,32 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { ReactElement, SVGProps } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { GradientText } from "@/components/shared/gradient-text";
 import {
-  IconBag,
-  IconCheck,
-  IconEuro,
-  IconPlus,
-  IconScan,
-  IconSearch,
-  IconTrash,
-} from "../_components/icons";
+  Check,
+  Euro,
+  Plus,
+  Receipt,
+  ScanLine,
+  Search,
+  Trash2,
+  type LucideIcon,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { buttonClass, Mark } from "@/components/v27/ui";
+import {
+  AccountHeader,
+  BackLink,
+  Banner,
+  ChipButton,
+  EmptyState,
+  inputClass,
+  labelClass,
+  LoadingState,
+  pillClass,
+  StatusTag,
+} from "@/components/v27/panel-ui";
 import { DEPOSIT_PRICE_CENTS } from "@/lib/constants/packs";
 import { CreateOrderModal } from "./_components/create-order-modal";
 
@@ -92,28 +105,6 @@ const ORDER_STATUS_LABEL: Record<string, string> = {
   paid: "Pagato",
   cancelled: "Annullato",
   refunded: "Rimborsato",
-};
-
-const ORDER_STATUS_TONE: Record<
-  string,
-  { dot: string; text: string; bg: string }
-> = {
-  pending: {
-    dot: "bg-amber-500",
-    text: "text-amber-700",
-    bg: "bg-amber-500/10",
-  },
-  paid: {
-    dot: "bg-emerald-500",
-    text: "text-emerald-700",
-    bg: "bg-emerald-500/10",
-  },
-  cancelled: { dot: "bg-red-500", text: "text-red-700", bg: "bg-red-500/10" },
-  refunded: {
-    dot: "bg-academy-gray-500",
-    text: "text-academy-gray-600",
-    bg: "bg-black/[0.04]",
-  },
 };
 
 type Filter = "all" | "paid" | "pending" | "cancelled" | "refunded";
@@ -267,7 +258,7 @@ export default function AdminOrdersPage() {
     if (isDepositPending(order)) {
       actions.push({
         label: "Prezzo",
-        icon: IconEuro,
+        icon: Euro,
         // The negotiated total stays visible without hovering: it's state, not
         // just an action.
         badge:
@@ -285,7 +276,7 @@ export default function AdminOrdersPage() {
     if (canActivate(order)) {
       actions.push({
         label: order.payment_plan === "deposit" ? "Salda" : "Attiva",
-        icon: IconCheck,
+        icon: Check,
         hint: "pagato fuori Stripe: genera ticket e QR",
         onClick: () => openActivate(order),
       });
@@ -294,7 +285,7 @@ export default function AdminOrdersPage() {
     if (order.status === "paid" || order.status === "pending") {
       actions.push({
         label: "Annulla",
-        icon: IconTrash,
+        icon: Trash2,
         hint:
           order.status === "paid"
             ? "invalida i ticket e avvisa il cliente"
@@ -346,168 +337,327 @@ export default function AdminOrdersPage() {
     return list;
   }, [scoped, filter, search]);
 
+  // ── Full views (were modals): same state and handlers, rendered in page ──
+  if (creating) {
+    return (
+      <CreateOrderModal
+        onClose={() => setCreating(false)}
+        onCreated={async () => {
+          setCreating(false);
+          await load();
+        }}
+      />
+    );
+  }
+
+  if (activateTarget) {
+    return (
+      <div className="grid max-w-xl gap-6">
+        <BackLink onClick={() => !activating && setActivateTarget(null)}>
+          Torna agli ordini
+        </BackLink>
+        <AccountHeader
+          eyebrow={
+            activateTarget.payment_plan === "deposit"
+              ? "Salda caparra"
+              : "Attiva ordine"
+          }
+          title={activateTarget.billing_name || activateTarget.billing_email}
+          lead={
+            <>
+              {activateTarget.pack_id?.toUpperCase() || "—"} · genera ticket e
+              QR e attiva l&apos;accesso del cliente.
+            </>
+          }
+        />
+        <section className="grid gap-4 rounded-v27-card bg-v27-surface p-5 shadow-v27-ring sm:p-6">
+          <div>
+            <label htmlFor="activate-method" className={labelClass}>
+              Metodo di pagamento
+            </label>
+            <select
+              id="activate-method"
+              value={activateMethod}
+              onChange={(e) => setActivateMethod(e.target.value)}
+              className={inputClass}
+            >
+              {PAYMENT_METHODS.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="activate-amount" className={labelClass}>
+              Importo saldato (€)
+            </label>
+            <input
+              id="activate-amount"
+              type="text"
+              inputMode="decimal"
+              value={activateAmount}
+              onChange={(e) => setActivateAmount(e.target.value)}
+              placeholder="es. 1490"
+              className={inputClass}
+            />
+            <p className="mt-1 text-xs text-v27-muted">
+              Solo per registro interno. Lascia vuoto se non rilevante.
+            </p>
+          </div>
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+            <input
+              type="checkbox"
+              checked={!activateSilent}
+              onChange={(e) => setActivateSilent(!e.target.checked)}
+              className="size-4 accent-[#F09226]"
+            />
+            Invia email di conferma al cliente
+          </label>
+          {activateError && <Banner tone="error">{activateError}</Banner>}
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-v27-line pt-4">
+            <button
+              onClick={() => setActivateTarget(null)}
+              disabled={activating}
+              className={pillClass("light")}
+            >
+              Annulla
+            </button>
+            <button
+              onClick={submitActivate}
+              disabled={activating}
+              className={buttonClass("orange", "h-11 disabled:opacity-50")}
+            >
+              {activating
+                ? "Attivazione..."
+                : activateSilent
+                  ? "Attiva senza email"
+                  : "Attiva e invia email"}
+            </button>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  if (priceTarget) {
+    return (
+      <div className="grid max-w-xl gap-6">
+        <BackLink onClick={() => !priceSaving && setPriceTarget(null)}>
+          Torna agli ordini
+        </BackLink>
+        <AccountHeader
+          eyebrow="Prezzo concordato"
+          title={priceTarget.billing_name || priceTarget.billing_email}
+          lead={
+            <>
+              {priceTarget.pack_id?.toUpperCase() || "—"} · totale pattuito per
+              il pack, caparra inclusa.
+            </>
+          }
+        />
+        <section className="grid gap-4 rounded-v27-card bg-v27-surface p-5 shadow-v27-ring sm:p-6">
+          <div>
+            <label htmlFor="agreed-total" className={labelClass}>
+              Totale concordato (€)
+            </label>
+            <input
+              id="agreed-total"
+              type="text"
+              inputMode="decimal"
+              autoFocus
+              value={priceValue}
+              onChange={(e) => setPriceValue(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !priceSaving) submitPrice();
+              }}
+              placeholder="es. 2000"
+              className={inputClass}
+            />
+            <p className="mt-1.5 text-xs text-v27-muted">
+              Il cliente pagherà questo importo meno i{" "}
+              {formatEUR(DEPOSIT_PRICE_CENTS)} di caparra già versati
+              {priceValue.trim() &&
+              Number.isFinite(parseFloat(priceValue.replace(",", "."))) ? (
+                <>
+                  {" "}
+                  → saldo{" "}
+                  <span className="font-semibold text-v27-ink">
+                    {formatEUR(
+                      Math.round(
+                        parseFloat(priceValue.replace(",", ".")) * 100,
+                      ) - DEPOSIT_PRICE_CENTS,
+                    )}
+                  </span>
+                </>
+              ) : null}
+              . Svuota il campo per tornare al prezzo di listino.
+            </p>
+          </div>
+          {priceError && <Banner tone="error">{priceError}</Banner>}
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-v27-line pt-4">
+            <button
+              onClick={() => setPriceTarget(null)}
+              disabled={priceSaving}
+              className={pillClass("light")}
+            >
+              Annulla
+            </button>
+            <button
+              onClick={submitPrice}
+              disabled={priceSaving}
+              className={buttonClass("orange", "h-11 disabled:opacity-50")}
+            >
+              {priceSaving ? "Salvataggio..." : "Salva"}
+            </button>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="mb-2 text-[11px] font-bold tracking-[0.3em] text-academy-orange uppercase">
-            Gestione
-          </p>
-          <h1 className="text-3xl font-black text-academy-gray-800 md:text-4xl">
-            <GradientText>Ordini</GradientText>
-          </h1>
-          <p className="mt-2 text-sm text-academy-gray-500">
+    <div className="grid min-w-0 gap-6">
+      <AccountHeader
+        eyebrow="Gestione"
+        title={<Mark>Ordini.</Mark>}
+        lead={
+          <>
             {scoped.length} ordini {showTest ? "totali" : "live"} ·{" "}
             {filtered.length} visibili
-            {testCount > 0 && !showTest && (
-              <span className="ml-1 text-academy-gray-400">
-                ({testCount} test nascosti)
-              </span>
-            )}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setCreating(true)}
-            className="flex items-center gap-2 bg-academy-orange px-4 py-2.5 text-[12px] font-bold tracking-wider text-white uppercase transition-all hover:brightness-110"
-            title="Crea un ordine per un pagamento concluso fuori Stripe"
-          >
-            <IconPlus className="h-3.5 w-3.5" />
-            Nuovo ordine
-          </button>
-          <button
-            onClick={() => setShowTest((v) => !v)}
-            className={`flex items-center gap-2 border px-4 py-2.5 text-[12px] font-bold tracking-wider uppercase transition-colors ${
-              showTest
-                ? "border-amber-500/40 bg-amber-500/10 text-amber-700"
-                : "border-black/[0.08] bg-white text-academy-gray-600 hover:text-academy-gray-800"
-            }`}
-            title={
-              showTest
-                ? "Nascondi ordini in test mode"
-                : "Mostra anche ordini in test mode"
-            }
-          >
-            {showTest ? "Test ON" : "Test OFF"}
-          </button>
-          <Link
-            href="/admin/scanner"
-            className="flex items-center gap-2 border border-academy-orange/40 bg-academy-orange/10 px-4 py-2.5 text-[12px] font-bold tracking-wider text-academy-orange uppercase transition-colors hover:bg-academy-orange/20"
-          >
-            <IconScan className="h-3.5 w-3.5" />
-            Scanner QR
-          </Link>
-        </div>
-      </header>
+            {testCount > 0 && !showTest && <> ({testCount} test nascosti)</>}
+          </>
+        }
+        aside={
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => setCreating(true)}
+              className={buttonClass("orange", "h-11")}
+              title="Crea un ordine per un pagamento concluso fuori Stripe"
+            >
+              <Plus size={16} strokeWidth={2.25} aria-hidden />
+              Nuovo ordine
+            </button>
+            <button
+              onClick={() => setShowTest((v) => !v)}
+              aria-pressed={showTest}
+              className={cn(
+                pillClass("light"),
+                "h-11",
+                showTest && "bg-amber-100 text-amber-900",
+              )}
+              title={
+                showTest
+                  ? "Nascondi ordini in test mode"
+                  : "Mostra anche ordini in test mode"
+              }
+            >
+              {showTest ? "Test ON" : "Test OFF"}
+            </button>
+            <Link
+              href="/admin/scanner"
+              className={cn(pillClass("ink"), "h-11")}
+            >
+              <ScanLine size={15} strokeWidth={2.25} aria-hidden />
+              Scanner QR
+            </Link>
+          </div>
+        }
+      />
 
-      {/* Search + Filters */}
-      <div className="space-y-3">
+      <div className="grid gap-3">
         <div className="relative">
-          <IconSearch className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-academy-gray-400" />
+          <Search
+            size={16}
+            strokeWidth={2.25}
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-v27-muted"
+            aria-hidden
+          />
+          <label htmlFor="orders-search" className="sr-only">
+            Cerca ordini
+          </label>
           <input
+            id="orders-search"
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cerca per nome, email, ID o pack..."
-            className="w-full border border-black/[0.08] bg-white py-2.5 pr-3 pl-10 text-sm text-academy-gray-800 placeholder-academy-gray-400 outline-none transition-colors focus:border-academy-orange/50"
+            className={cn(inputClass, "bg-v27-surface pl-10")}
           />
         </div>
-
-        <div className="-mx-[5%] overflow-x-auto px-[5%] md:mx-0 md:px-0">
-          <div className="flex gap-2 pb-1">
-            {FILTERS.map((f) => {
-              const active = filter === f.id;
-              const count = counts[f.id];
-              return (
-                <button
-                  key={f.id}
-                  onClick={() => setFilter(f.id)}
-                  className={`flex shrink-0 items-center gap-2 border px-4 py-2 text-[12px] font-bold tracking-wider uppercase transition-all ${
-                    active
-                      ? "border-academy-orange/40 bg-academy-orange/10 text-academy-orange"
-                      : "border-black/[0.08] bg-white text-academy-gray-600 hover:text-academy-gray-800"
-                  }`}
-                >
-                  {f.label}
-                  <span
-                    className={`px-1.5 text-[10px] tabular-nums ${
-                      active
-                        ? "bg-academy-orange/20"
-                        : "bg-black/[0.04] text-academy-gray-500"
-                    }`}
-                  >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+        <div
+          role="group"
+          aria-label="Filtra per stato"
+          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
+        >
+          {FILTERS.map((f) => (
+            <ChipButton
+              key={f.id}
+              active={filter === f.id}
+              onClick={() => setFilter(f.id)}
+              count={counts[f.id]}
+            >
+              {f.label}
+            </ChipButton>
+          ))}
         </div>
       </div>
 
-      {/* List */}
       {loading ? (
-        <div className="border border-black/[0.08] bg-white p-12 text-center text-sm text-academy-gray-500 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-          Caricamento...
-        </div>
+        <LoadingState label="Caricamento…" />
       ) : filtered.length === 0 ? (
-        <EmptyState />
+        <div className="rounded-v27-card bg-v27-surface shadow-v27-ring">
+          <EmptyState
+            icon={Receipt}
+            title="Nessun ordine"
+            description="Nessun ordine corrisponde ai filtri attivi. Prova a modificare i criteri di ricerca."
+          />
+        </div>
       ) : (
         <>
           {/* Mobile: card list */}
-          <ul className="space-y-3 lg:hidden">
+          <ul className="grid gap-3 lg:hidden">
             {filtered.map((order) => {
               const depositPending = isDepositPending(order);
-              const tone = depositPending
-                ? ORDER_STATUS_TONE.pending
-                : ORDER_STATUS_TONE[order.status];
               const statusLabel = depositPending
                 ? "Caparra · saldo atteso"
                 : ORDER_STATUS_LABEL[order.status];
               return (
                 <li
                   key={order.id}
-                  className={`border bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] ${
-                    order.is_test
-                      ? "border-amber-500/40 ring-1 ring-amber-500/20"
-                      : "border-black/[0.08]"
-                  }`}
+                  className={cn(
+                    "rounded-v27-card bg-v27-surface p-4 shadow-v27-ring",
+                    order.is_test && "ring-2 ring-amber-300",
+                  )}
                 >
-                  <div className="mb-3 flex items-start justify-between gap-3">
+                  <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate font-bold text-academy-gray-800">
+                      <p className="truncate font-semibold">
                         {displayName(order)}
                       </p>
-                      <p className="truncate text-[12px] text-academy-gray-500">
+                      <p className="truncate text-xs text-v27-muted">
                         {order.billing_email}
                       </p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      {order.is_test && (
-                        <span className="inline-flex items-center bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold tracking-wider text-amber-700 uppercase">
-                          Test
-                        </span>
-                      )}
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase ${tone.bg} ${tone.text}`}
-                      >
-                        <span className={`h-1.5 w-1.5 ${tone.dot}`} />
-                        {statusLabel}
-                      </span>
+                    <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+                      {order.is_test && <TestTag />}
+                      <StatusTag
+                        status={depositPending ? "pending" : order.status}
+                        label={statusLabel}
+                      />
                     </div>
                   </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="space-y-0.5">
-                      <p className="text-sm font-bold text-academy-orange tabular-nums">
+                  <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                      <p className="text-[15px] font-semibold tabular-nums">
                         {formatEUR(paidTotalCents(order))}
                       </p>
-                      <p className="text-[11px] text-academy-gray-500">
+                      <p className="text-xs text-v27-muted">
                         {order.pack_id?.toUpperCase() || "—"} ·{" "}
                         {new Date(order.created_at).toLocaleDateString("it-IT")}
                       </p>
                       {paymentBreakdown(order) && (
-                        <p className="text-[11px] text-academy-gray-400">
+                        <p className="text-xs text-v27-muted">
                           {paymentBreakdown(order)}
                         </p>
                       )}
@@ -519,26 +669,28 @@ export default function AdminOrdersPage() {
             })}
           </ul>
 
-          {/* Desktop: table */}
-          {/* No overflow clipping here: the row menu is absolutely positioned
-              and would be cut off. With a single trigger the row always fits. */}
-          <div className="hidden border border-black/[0.08] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] lg:block">
+          {/* Desktop: table (no overflow clipping: actions stay visible) */}
+          <div className="hidden rounded-v27-card bg-v27-surface shadow-v27-ring lg:block">
             <table className="w-full">
+              <caption className="sr-only">Ordini</caption>
               <thead>
-                <tr className="border-b border-black/[0.06] bg-black/[0.015]">
+                <tr className="border-b border-v27-line">
                   {[
                     { label: "Cliente", align: "left" },
                     { label: "Prodotto", align: "left" },
                     { label: "Stato", align: "left" },
                     { label: "Importo", align: "right" },
                     { label: "Data", align: "right" },
-                    { label: "", align: "right" },
-                  ].map((h, i) => (
+                    { label: "Azioni", align: "right" },
+                  ].map((h) => (
                     <th
-                      key={i}
-                      className={`px-4 py-3 text-[10px] font-bold tracking-[0.2em] whitespace-nowrap text-academy-gray-500 uppercase ${
-                        h.align === "right" ? "text-right" : "text-left"
-                      }`}
+                      key={h.label}
+                      scope="col"
+                      className={cn(
+                        "whitespace-nowrap px-4 py-3 text-xs font-medium text-v27-muted",
+                        h.align === "right" ? "text-right" : "text-left",
+                        h.label === "Azioni" && "sr-only",
+                      )}
                     >
                       {h.label}
                     </th>
@@ -548,9 +700,6 @@ export default function AdminOrdersPage() {
               <tbody>
                 {filtered.map((order) => {
                   const depositPending = isDepositPending(order);
-                  const tone = depositPending
-                    ? ORDER_STATUS_TONE.pending
-                    : ORDER_STATUS_TONE[order.status];
                   // Short label in the table: the full wording wrapped onto
                   // three lines and blew the row width.
                   const statusLabel = depositPending
@@ -559,45 +708,35 @@ export default function AdminOrdersPage() {
                   return (
                     <tr
                       key={order.id}
-                      className="border-b border-black/[0.04] transition-colors hover:bg-black/[0.015] last:border-b-0"
+                      className="border-b border-v27-line transition-colors last:border-b-0 hover:bg-v27-canvas"
                     >
                       <td className="px-4 py-4">
-                        <p className="font-bold text-academy-gray-800">
-                          {displayName(order)}
-                        </p>
-                        <p className="text-[12px] text-academy-gray-500">
+                        <p className="font-semibold">{displayName(order)}</p>
+                        <p className="text-xs text-v27-muted">
                           {order.billing_email}
                         </p>
                       </td>
-                      <td className="px-4 py-4 text-sm text-academy-gray-700">
+                      <td className="px-4 py-4 text-sm">
                         {order.pack_id?.toUpperCase() || "—"}
                       </td>
                       <td className="px-4 py-4">
                         <div className="flex items-center gap-1.5 whitespace-nowrap">
-                          <span
-                            className={`inline-flex shrink-0 items-center gap-1.5 px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase ${tone.bg} ${tone.text}`}
-                          >
-                            <span
-                              className={`h-1.5 w-1.5 shrink-0 ${tone.dot}`}
-                            />
-                            {statusLabel}
-                          </span>
-                          {order.is_test && (
-                            <span className="inline-flex shrink-0 items-center bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold tracking-wider text-amber-700 uppercase">
-                              Test
-                            </span>
-                          )}
+                          <StatusTag
+                            status={depositPending ? "pending" : order.status}
+                            label={statusLabel}
+                          />
+                          {order.is_test && <TestTag />}
                         </div>
                       </td>
-                      <td className="px-4 py-4 text-right text-sm font-bold text-academy-gray-800 tabular-nums">
+                      <td className="px-4 py-4 text-right text-sm font-semibold tabular-nums">
                         {formatEUR(paidTotalCents(order))}
                         {paymentBreakdown(order) && (
-                          <span className="block text-[11px] font-normal text-academy-gray-400">
+                          <span className="block text-xs font-normal text-v27-muted">
                             {paymentBreakdown(order)}
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-4 text-right text-[12px] text-academy-gray-500 tabular-nums">
+                      <td className="px-4 py-4 text-right text-xs text-v27-muted tabular-nums">
                         {new Date(order.created_at).toLocaleDateString("it-IT")}
                       </td>
                       <td className="w-px px-4 py-4 text-right">
@@ -611,204 +750,21 @@ export default function AdminOrdersPage() {
           </div>
         </>
       )}
-
-      {creating && (
-        <CreateOrderModal
-          onClose={() => setCreating(false)}
-          onCreated={async () => {
-            setCreating(false);
-            await load();
-          }}
-        />
-      )}
-
-      {activateTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          onClick={() => !activating && setActivateTarget(null)}
-        >
-          <div
-            className="w-full max-w-md border border-black/[0.08] bg-white p-6 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <p className="mb-1 text-[11px] font-bold tracking-[0.3em] text-academy-orange uppercase">
-              {activateTarget.payment_plan === "deposit"
-                ? "Salda caparra"
-                : "Attiva ordine"}
-            </p>
-            <h2 className="text-xl font-black text-academy-gray-800">
-              {activateTarget.billing_name || activateTarget.billing_email}
-            </h2>
-            <p className="mt-1 text-[13px] text-academy-gray-500">
-              {activateTarget.pack_id?.toUpperCase() || "—"} · genera ticket e
-              QR e attiva l&apos;accesso del cliente.
-            </p>
-
-            <div className="mt-5 space-y-4">
-              <div>
-                <label className="mb-1.5 block text-[11px] font-bold tracking-wider text-academy-gray-500 uppercase">
-                  Metodo di pagamento
-                </label>
-                <select
-                  value={activateMethod}
-                  onChange={(e) => setActivateMethod(e.target.value)}
-                  className="w-full border border-black/[0.1] bg-white px-3 py-2.5 text-sm text-academy-gray-800 outline-none focus:border-academy-orange/50"
-                >
-                  {PAYMENT_METHODS.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-[11px] font-bold tracking-wider text-academy-gray-500 uppercase">
-                  Importo saldato (€)
-                </label>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={activateAmount}
-                  onChange={(e) => setActivateAmount(e.target.value)}
-                  placeholder="es. 1490"
-                  className="w-full border border-black/[0.1] bg-white px-3 py-2.5 text-sm text-academy-gray-800 placeholder-academy-gray-400 outline-none focus:border-academy-orange/50"
-                />
-                <p className="mt-1 text-[11px] text-academy-gray-400">
-                  Solo per registro interno. Lascia vuoto se non rilevante.
-                </p>
-              </div>
-
-              <label className="flex cursor-pointer items-center gap-2.5 text-sm text-academy-gray-700">
-                <input
-                  type="checkbox"
-                  checked={!activateSilent}
-                  onChange={(e) => setActivateSilent(!e.target.checked)}
-                  className="h-4 w-4 accent-academy-orange"
-                />
-                Invia email di conferma al cliente
-              </label>
-            </div>
-
-            {activateError && (
-              <p className="mt-4 border border-red-500/30 bg-red-50 px-3 py-2 text-[13px] text-red-700">
-                {activateError}
-              </p>
-            )}
-
-            <div className="mt-6 flex items-center justify-end gap-2">
-              <button
-                onClick={() => setActivateTarget(null)}
-                disabled={activating}
-                className="border border-black/[0.1] bg-white px-4 py-2.5 text-[12px] font-bold tracking-wider text-academy-gray-600 uppercase transition-colors hover:text-academy-gray-800 disabled:opacity-50"
-              >
-                Annulla
-              </button>
-              <button
-                onClick={submitActivate}
-                disabled={activating}
-                className="bg-academy-orange px-5 py-2.5 text-[12px] font-bold tracking-wider text-white uppercase transition-all hover:brightness-110 disabled:opacity-50"
-              >
-                {activating
-                  ? "Attivazione..."
-                  : activateSilent
-                    ? "Attiva senza email"
-                    : "Attiva e invia email"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {priceTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          onClick={() => !priceSaving && setPriceTarget(null)}
-        >
-          <div
-            className="w-full max-w-md border border-black/[0.08] bg-white p-6 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <p className="mb-1 text-[11px] font-bold tracking-[0.3em] text-academy-orange uppercase">
-              Prezzo concordato
-            </p>
-            <h2 className="text-xl font-black text-academy-gray-800">
-              {priceTarget.billing_name || priceTarget.billing_email}
-            </h2>
-            <p className="mt-1 text-[13px] text-academy-gray-500">
-              {priceTarget.pack_id?.toUpperCase() || "—"} · totale pattuito per
-              il pack, caparra inclusa.
-            </p>
-
-            <div className="mt-5">
-              <label className="mb-1.5 block text-[11px] font-bold tracking-wider text-academy-gray-500 uppercase">
-                Totale concordato (€)
-              </label>
-              <input
-                type="text"
-                inputMode="decimal"
-                autoFocus
-                value={priceValue}
-                onChange={(e) => setPriceValue(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !priceSaving) submitPrice();
-                }}
-                placeholder="es. 2000"
-                className="w-full border border-black/[0.1] bg-white px-3 py-2.5 text-sm text-academy-gray-800 placeholder-academy-gray-400 outline-none focus:border-academy-orange/50"
-              />
-              <p className="mt-1.5 text-[11px] text-academy-gray-400">
-                Il cliente pagherà questo importo meno i{" "}
-                {formatEUR(DEPOSIT_PRICE_CENTS)} di caparra già versati
-                {priceValue.trim() &&
-                Number.isFinite(parseFloat(priceValue.replace(",", "."))) ? (
-                  <>
-                    {" "}
-                    → saldo{" "}
-                    <span className="font-bold text-academy-gray-600">
-                      {formatEUR(
-                        Math.round(
-                          parseFloat(priceValue.replace(",", ".")) * 100,
-                        ) - DEPOSIT_PRICE_CENTS,
-                      )}
-                    </span>
-                  </>
-                ) : null}
-                . Svuota il campo per tornare al prezzo di listino.
-              </p>
-            </div>
-
-            {priceError && (
-              <p className="mt-4 border border-red-500/30 bg-red-50 px-3 py-2 text-[13px] text-red-700">
-                {priceError}
-              </p>
-            )}
-
-            <div className="mt-6 flex items-center justify-end gap-2">
-              <button
-                onClick={() => setPriceTarget(null)}
-                disabled={priceSaving}
-                className="border border-black/[0.1] bg-white px-4 py-2.5 text-[12px] font-bold tracking-wider text-academy-gray-600 uppercase transition-colors hover:text-academy-gray-800 disabled:opacity-50"
-              >
-                Annulla
-              </button>
-              <button
-                onClick={submitPrice}
-                disabled={priceSaving}
-                className="bg-academy-orange px-5 py-2.5 text-[12px] font-bold tracking-wider text-white uppercase transition-all hover:brightness-110 disabled:opacity-50"
-              >
-                {priceSaving ? "Salvataggio..." : "Salva"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
+  );
+}
+
+function TestTag() {
+  return (
+    <span className="inline-flex items-center rounded-v27-tag bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900">
+      Test
+    </span>
   );
 }
 
 interface RowAction {
   label: string;
-  icon: (p: SVGProps<SVGSVGElement>) => ReactElement;
+  icon: LucideIcon;
   /** Shown in the tooltip: what the action actually does to the order. */
   hint?: string;
   /** Always-visible value next to the icon (e.g. the negotiated price). */
@@ -831,7 +787,7 @@ function ActionButton({
   icon: Icon,
 }: {
   action: RowAction;
-  icon: (p: SVGProps<SVGSVGElement>) => ReactElement;
+  icon: LucideIcon;
 }) {
   return (
     <button
@@ -840,19 +796,20 @@ function ActionButton({
       disabled={action.disabled}
       title={action.hint ? `${action.label} — ${action.hint}` : action.label}
       aria-label={action.label}
-      className={`group inline-flex h-8 shrink-0 items-center border px-2 transition-all disabled:opacity-40 ${
+      className={cn(
+        "group inline-flex h-9 shrink-0 items-center rounded-full px-2.5 transition-all disabled:opacity-40",
         action.danger
-          ? "border-red-500/30 bg-red-50 text-red-700 hover:bg-red-100"
-          : "border-black/[0.12] bg-white text-academy-gray-500 hover:border-academy-orange/40 hover:text-academy-orange"
-      }`}
+          ? "bg-red-50 text-red-700 hover:bg-red-100"
+          : "bg-v27-canvas text-v27-ink hover:bg-v27-peach",
+      )}
     >
-      <Icon className="h-4 w-4 shrink-0" />
+      <Icon size={16} strokeWidth={2.25} className="shrink-0" aria-hidden />
       {/* Label stays in the DOM for screen readers, revealed on hover/focus. */}
-      <span className="max-w-0 overflow-hidden text-[11px] font-bold tracking-wider whitespace-nowrap uppercase opacity-0 transition-all duration-200 group-hover:ml-1.5 group-hover:max-w-[9rem] group-hover:opacity-100 group-focus-visible:ml-1.5 group-focus-visible:max-w-[9rem] group-focus-visible:opacity-100">
+      <span className="max-w-0 overflow-hidden whitespace-nowrap text-xs font-medium opacity-0 transition-all duration-200 group-hover:ml-1.5 group-hover:max-w-[9rem] group-hover:opacity-100 group-focus-visible:ml-1.5 group-focus-visible:max-w-[9rem] group-focus-visible:opacity-100">
         {action.label}
       </span>
       {action.badge && (
-        <span className="ml-1.5 text-[11px] font-bold tracking-wider tabular-nums">
+        <span className="ml-1.5 text-xs font-semibold tabular-nums">
           {action.badge}
         </span>
       )}
@@ -868,21 +825,6 @@ function RowActions({ actions }: { actions: RowAction[] }) {
       {actions.map((action) => (
         <ActionButton key={action.label} action={action} icon={action.icon} />
       ))}
-    </div>
-  );
-}
-
-function EmptyState() {
-  return (
-    <div className="flex flex-col items-center border border-black/[0.08] bg-white p-12 text-center shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-      <div className="mb-5 flex h-16 w-16 items-center justify-center bg-black/[0.04] text-academy-gray-500">
-        <IconBag className="h-8 w-8" />
-      </div>
-      <p className="text-base font-bold text-academy-gray-800">Nessun ordine</p>
-      <p className="mt-1 max-w-sm text-sm text-academy-gray-500">
-        Nessun ordine corrisponde ai filtri attivi. Prova a modificare i criteri
-        di ricerca.
-      </p>
     </div>
   );
 }

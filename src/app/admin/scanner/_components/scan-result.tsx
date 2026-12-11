@@ -1,6 +1,6 @@
 "use client";
 
-import { IconCheck, IconClose } from "../../_components/icons";
+import { Check, TriangleAlert, X } from "lucide-react";
 
 export interface ScanResult {
   valid: boolean;
@@ -39,18 +39,20 @@ export function ScanResultCard({
 
   return (
     <div
-      className={`relative overflow-hidden border-2 p-8 text-center shadow-[0_4px_24px_rgba(0,0,0,0.06)] ${tone}`}
+      role="status"
+      aria-live="assertive"
+      className={`relative overflow-hidden rounded-v27-card border-4 p-8 text-center ${tone}`}
     >
       {result.valid ? (
         <>
-          <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center bg-emerald-500 text-white">
-            <IconCheck className="h-10 w-10" strokeWidth={3} />
+          <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-600 text-white">
+            <Check size={44} strokeWidth={3} aria-hidden />
           </div>
-          <h2 className="mb-1 text-3xl font-black text-emerald-700">Valido</h2>
-          <p className="mb-5 text-[12px] font-bold tracking-[0.2em] text-emerald-700/80 uppercase">
+          <h2 className="mb-1 font-grotesk text-4xl font-semibold text-emerald-800">Valido</h2>
+          <p className="mb-5 text-sm font-medium text-emerald-800">
             Check-in autorizzato
           </p>
-          <div className="mx-auto max-w-xs space-y-2 border border-emerald-500/20 bg-white p-4">
+          <div className="mx-auto grid max-w-xs gap-2 rounded-xl bg-white p-4 text-left">
             <Field label="Nome" value={result.ticket?.userName || "—"} />
             <Field label="Corso" value={result.ticket?.courseName || "—"} />
             {typeof result.ticket?.usedEntries === "number" && (
@@ -75,19 +77,19 @@ export function ScanResultCard({
         </>
       ) : result.mismatch ? (
         <>
-          <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center bg-amber-500 text-3xl font-black text-white">
-            !
+          <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-amber-500 text-white">
+            <TriangleAlert size={40} strokeWidth={2.5} aria-hidden />
           </div>
-          <h2 className="mb-1 text-3xl font-black text-amber-700">
+          <h2 className="mb-1 font-grotesk text-4xl font-semibold text-amber-800">
             Evento diverso
           </h2>
-          <p className="mb-5 text-[12px] font-bold tracking-[0.2em] text-amber-700/80 uppercase">
+          <p className="mb-5 text-sm font-medium text-amber-800">
             Nessun ingresso registrato
           </p>
           <p className="text-sm text-amber-800">
             {result.error || "Il ticket non corrisponde al filtro attivo"}
           </p>
-          <div className="mx-auto mt-5 max-w-xs space-y-2 border border-amber-500/20 bg-white p-4">
+          <div className="mx-auto mt-5 grid max-w-xs gap-2 rounded-xl bg-white p-4 text-left">
             <Field label="Nome" value={result.ticket?.userName || "—"} />
             <Field
               label="Ticket per"
@@ -97,25 +99,25 @@ export function ScanResultCard({
           </div>
           <button
             onClick={onForce}
-            className="mt-5 w-full bg-amber-600 py-3 text-[12px] font-bold tracking-wider text-white uppercase transition-all hover:brightness-110"
+            className="mt-5 h-12 w-full rounded-full bg-amber-600 text-sm font-semibold text-white transition hover:brightness-110"
           >
             Valida comunque
           </button>
         </>
       ) : (
         <>
-          <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center bg-red-500 text-white">
-            <IconClose className="h-10 w-10" strokeWidth={3} />
+          <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-red-600 text-white">
+            <X size={44} strokeWidth={3} aria-hidden />
           </div>
-          <h2 className="mb-1 text-3xl font-black text-red-700">Non valido</h2>
-          <p className="mb-5 text-[12px] font-bold tracking-[0.2em] text-red-700/80 uppercase">
+          <h2 className="mb-1 font-grotesk text-4xl font-semibold text-red-800">Non valido</h2>
+          <p className="mb-5 text-sm font-medium text-red-800">
             Accesso negato
           </p>
           <p className="text-sm text-red-700">
             {result.error || "Codice non riconosciuto"}
           </p>
           {typeof result.ticket?.usedEntries === "number" && (
-            <div className="mx-auto mt-5 max-w-xs space-y-2 border border-red-500/20 bg-white p-4">
+            <div className="mx-auto mt-5 grid max-w-xs gap-2 rounded-xl bg-white p-4 text-left">
               <Field label="Nome" value={result.ticket.userName || "—"} />
               <Field label="Corso" value={result.ticket.courseName || "—"} />
               <Field
@@ -140,10 +142,10 @@ function formatEntries(used: number, max: number | null | undefined): string {
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <span className="text-[10px] font-bold tracking-[0.2em] text-academy-gray-500 uppercase">
+      <span className="text-xs text-v27-muted">
         {label}
       </span>
-      <span className="truncate text-right text-sm font-bold text-academy-gray-800">
+      <span className="truncate text-right text-sm font-semibold text-v27-ink">
         {value}
       </span>
     </div>

@@ -5,12 +5,21 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
-import { IconHome, IconBag, IconTicket, IconLogout, IconUser } from "./icons";
+import {
+  CalendarDays,
+  LayoutGrid,
+  LogOut,
+  QrCode,
+  Receipt,
+  User,
+  type LucideIcon,
+} from "lucide-react";
+import { CONTAINER } from "@/components/v27/ui";
 
 interface NavItem {
   href: string;
   label: string;
-  Icon: (p: { className?: string }) => React.ReactElement;
+  Icon: LucideIcon;
   match: (path: string) => boolean;
 }
 
@@ -18,20 +27,26 @@ const NAV: NavItem[] = [
   {
     href: "/account",
     label: "Dashboard",
-    Icon: IconHome,
+    Icon: LayoutGrid,
     match: (p) => p === "/account",
   },
   {
     href: "/account/orders",
     label: "Ordini",
-    Icon: IconBag,
+    Icon: Receipt,
     match: (p) => p.startsWith("/account/orders"),
   },
   {
     href: "/account/tickets",
     label: "Ticket",
-    Icon: IconTicket,
+    Icon: QrCode,
     match: (p) => p.startsWith("/account/tickets"),
+  },
+  {
+    href: "/calendario?vista=miei",
+    label: "Calendario",
+    Icon: CalendarDays,
+    match: () => false,
   },
 ];
 
@@ -76,124 +91,116 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
     .toUpperCase();
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#f5f5f7] pt-20 pb-24 lg:pt-24 lg:pb-0">
-      {/* ─── Mobile sticky header (sotto la navbar globale) ─── */}
-      <div className="sticky top-20 z-30 -mt-px flex max-w-full items-center justify-between gap-3 border-y border-black/[0.06] bg-white/95 px-[5%] py-3 backdrop-blur-md lg:hidden">
+    <div
+      data-design="v27"
+      className="overflow-x-clip pb-28 text-v27-ink lg:pb-24"
+    >
+      {/* Mobile identity bar */}
+      <div
+        className={`${CONTAINER} flex items-center justify-between gap-3 pt-6 lg:hidden`}
+      >
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center bg-academy-orange/15 text-[12px] font-bold tracking-wider text-academy-orange">
-            {initials || <IconUser className="h-4 w-4" />}
-          </div>
+          <Avatar initials={initials} />
           <div className="min-w-0">
-            <p className="truncate text-[13px] font-bold text-academy-gray-800 leading-tight">
-              {name || "Caricamento..."}
+            <p className="truncate text-sm font-semibold leading-tight">
+              {name || "Caricamento…"}
             </p>
-            <p className="truncate text-[11px] text-academy-gray-500 leading-tight">
-              {email}
-            </p>
+            <p className="truncate text-xs text-v27-muted">{email}</p>
           </div>
         </div>
         <button
           onClick={handleLogout}
-          className="flex shrink-0 items-center gap-1.5 border border-black/[0.08] bg-white px-3 py-2 text-[10px] font-bold tracking-wider text-academy-gray-600 uppercase transition-colors active:bg-black/[0.04]"
-          aria-label="Esci"
+          className="inline-flex h-10 flex-none items-center gap-2 rounded-full bg-v27-surface px-4 text-sm font-medium shadow-v27-ring"
         >
-          <IconLogout className="h-3.5 w-3.5" />
+          <LogOut size={16} strokeWidth={2.25} aria-hidden />
           Esci
         </button>
       </div>
 
-      <div className="mx-auto flex max-w-[1440px] min-w-0 flex-col gap-6 px-[5%] py-6 md:px-10 lg:flex-row lg:gap-10 lg:py-12">
-        {/* ─── Desktop sidebar ─── */}
-        <aside className="hidden lg:sticky lg:top-28 lg:block lg:h-[calc(100vh-8rem)] lg:w-72 lg:shrink-0">
-          <div className="flex items-center gap-3 border border-black/[0.08] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center bg-academy-orange/15 text-sm font-bold tracking-wider text-academy-orange">
-              {initials || <IconUser className="h-5 w-5" />}
-            </div>
+      <div
+        className={`${CONTAINER} flex min-w-0 flex-col gap-6 pt-6 lg:flex-row lg:gap-10 lg:pt-12`}
+      >
+        {/* Desktop sidebar */}
+        <aside className="hidden lg:sticky lg:top-28 lg:block lg:w-64 lg:shrink-0 lg:self-start">
+          <div className="flex items-center gap-3 rounded-v27-tile bg-v27-surface p-4 shadow-v27-ring">
+            <Avatar initials={initials} />
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-academy-gray-800">
-                {name || "Caricamento..."}
+              <p className="truncate text-sm font-semibold">
+                {name || "Caricamento…"}
               </p>
-              <p className="truncate text-[12px] text-academy-gray-500">
-                {email}
-              </p>
+              <p className="truncate text-xs text-v27-muted">{email}</p>
             </div>
           </div>
-
-          <nav className="mt-3">
-            <ul className="space-y-1">
+          <nav aria-label="Area riservata" className="mt-3">
+            <ul className="grid gap-1">
               {NAV.map((item) => {
                 const active = item.match(pathname);
                 return (
                   <li key={item.href}>
                     <Link
                       href={item.href}
+                      aria-current={active ? "page" : undefined}
                       className={cn(
-                        "group flex items-center gap-3 border px-4 py-3 text-sm font-semibold transition-all",
+                        "flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-colors",
                         active
-                          ? "border-academy-orange/30 bg-academy-orange/10 text-academy-orange"
-                          : "border-transparent text-academy-gray-600 hover:border-black/[0.06] hover:bg-white hover:text-academy-gray-800",
+                          ? "bg-v27-ink text-white"
+                          : "text-v27-ink hover:bg-v27-surface",
                       )}
                     >
                       <item.Icon
-                        className={cn(
-                          "h-[18px] w-[18px] shrink-0",
-                          active
-                            ? "text-academy-orange"
-                            : "text-academy-gray-500 group-hover:text-academy-gray-700",
-                        )}
+                        size={18}
+                        strokeWidth={2.25}
+                        className={
+                          active ? "text-v27-orange" : "text-v27-muted"
+                        }
+                        aria-hidden
                       />
-                      <span>{item.label}</span>
-                      {active && (
-                        <span className="ml-auto h-1.5 w-1.5 bg-academy-orange" />
-                      )}
+                      {item.label}
                     </Link>
                   </li>
                 );
               })}
             </ul>
-
-            <div className="my-4 h-px bg-black/[0.06]" />
-
             <button
               onClick={handleLogout}
-              className="flex w-full items-center gap-3 border border-transparent px-4 py-3 text-sm font-semibold text-academy-gray-500 transition-all hover:border-red-500/20 hover:bg-red-500/5 hover:text-red-600"
+              className="mt-3 flex w-full items-center gap-3 rounded-xl border-t border-v27-line px-4 py-3 text-sm font-medium text-v27-muted transition-colors hover:text-red-600"
             >
-              <IconLogout className="h-[18px] w-[18px] shrink-0" />
-              <span>Esci</span>
+              <LogOut size={18} strokeWidth={2.25} aria-hidden />
+              Esci
             </button>
           </nav>
         </aside>
 
-        {/* ─── Content ─── */}
         <div className="min-w-0 max-w-full flex-1">{children}</div>
       </div>
 
-      {/* ─── Mobile bottom tab bar ─── */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 max-w-full overflow-hidden border-t border-black/[0.08] bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_20px_rgba(0,0,0,0.06)] backdrop-blur-md lg:hidden">
-        <ul className="mx-auto grid max-w-md grid-cols-3">
+      {/* Mobile bottom tab bar */}
+      <nav
+        aria-label="Area riservata"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-v27-line bg-v27-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+      >
+        <ul className="mx-auto grid max-w-md grid-cols-4 pr-[84px] sm:mx-0 sm:max-w-none sm:pr-[270px]">
           {NAV.map((item) => {
             const active = item.match(pathname);
             return (
               <li key={item.href}>
                 <Link
                   href={item.href}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-bold tracking-wider uppercase transition-colors",
-                    active
-                      ? "text-academy-orange"
-                      : "text-academy-gray-500 active:text-academy-gray-800",
+                    "flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium",
+                    active ? "text-v27-ink" : "text-v27-muted",
                   )}
                 >
-                  {active && (
-                    <span className="absolute top-0 left-1/2 h-0.5 w-10 -translate-x-1/2 bg-academy-orange" />
-                  )}
-                  <item.Icon
+                  <span
                     className={cn(
-                      "h-5 w-5 transition-transform",
-                      active && "scale-110",
+                      "grid h-7 w-12 place-items-center rounded-full",
+                      active && "bg-v27-orange",
                     )}
-                  />
-                  <span>{item.label}</span>
+                  >
+                    <item.Icon size={18} strokeWidth={2.25} aria-hidden />
+                  </span>
+                  {item.label}
                 </Link>
               </li>
             );
@@ -201,5 +208,13 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
         </ul>
       </nav>
     </div>
+  );
+}
+
+function Avatar({ initials }: { initials: string }) {
+  return (
+    <span className="grid size-11 flex-none place-items-center rounded-full bg-v27-ink text-sm font-semibold text-v27-orange">
+      {initials || <User size={18} strokeWidth={2.25} aria-hidden />}
+    </span>
   );
 }

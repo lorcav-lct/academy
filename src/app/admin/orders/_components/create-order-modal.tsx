@@ -13,7 +13,15 @@ import {
   getMasterclassProducts,
   getProductBySlug,
 } from "@/lib/constants/packs";
-import { IconCheck, IconSearch } from "../../_components/icons";
+import { Check, Search } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { buttonClass } from "@/components/v27/ui";
+import {
+  AccountHeader,
+  BackLink,
+  inputClass,
+  labelClass,
+} from "@/components/v27/panel-ui";
 
 interface Customer {
   id: string;
@@ -149,38 +157,34 @@ export function CreateOrderModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4"
-      onClick={() => !saving && onClose()}
-    >
-      <div
-        className="my-8 w-full max-w-lg border border-black/[0.08] bg-white p-6 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <p className="mb-1 text-[11px] font-bold tracking-[0.3em] text-academy-orange uppercase">
-          Nuovo ordine
-        </p>
-        <h2 className="text-xl font-black text-academy-gray-800">
-          Assegna un pack o una masterclass
-        </h2>
-        <p className="mt-1 text-[13px] text-academy-gray-500">
-          Per pagamenti conclusi fuori Stripe. L&apos;ordine nasce già pagato:
-          ticket, QR ed email di conferma vengono generati subito.
-        </p>
-
-        <div className="mt-5 space-y-5">
+    <div className="grid max-w-2xl gap-6">
+      <BackLink onClick={() => !saving && onClose()}>
+        Torna agli ordini
+      </BackLink>
+      <AccountHeader
+        eyebrow="Nuovo ordine"
+        title="Assegna un pack o una masterclass"
+        lead={
+          <>
+            Per pagamenti conclusi fuori Stripe. L&apos;ordine nasce già pagato:
+            ticket, QR ed email di conferma vengono generati subito.
+          </>
+        }
+      />
+      <section className="rounded-v27-card bg-v27-surface p-5 shadow-v27-ring sm:p-6">
+        <div className="grid gap-5">
           {/* Customer */}
           <div>
-            <label className="mb-1.5 block text-[11px] font-bold tracking-wider text-academy-gray-500 uppercase">
+            <label htmlFor="customer-search" className={labelClass}>
               Cliente
             </label>
             {customer ? (
-              <div className="flex items-center justify-between gap-3 border border-academy-orange/40 bg-academy-orange/5 px-3 py-2.5">
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-v27-peach px-4 py-3">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-academy-gray-800">
+                  <p className="truncate text-sm font-semibold">
                     {customer.full_name || "—"}
                   </p>
-                  <p className="truncate text-[12px] text-academy-gray-500">
+                  <p className="truncate text-xs text-v27-muted">
                     {customer.email}
                   </p>
                 </div>
@@ -191,7 +195,7 @@ export function CreateOrderModal({
                     setQuery("");
                     setNeedsForce(false);
                   }}
-                  className="shrink-0 text-[11px] font-bold tracking-wider text-academy-gray-500 uppercase hover:text-academy-orange"
+                  className="shrink-0 text-sm font-semibold text-v27-orange-ink"
                 >
                   Cambia
                 </button>
@@ -199,25 +203,31 @@ export function CreateOrderModal({
             ) : (
               <>
                 <div className="relative">
-                  <IconSearch className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-academy-gray-400" />
+                  <Search
+                    size={16}
+                    strokeWidth={2.25}
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-v27-muted"
+                    aria-hidden
+                  />
                   <input
+                    id="customer-search"
                     type="text"
                     autoFocus
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Cerca per email o nome..."
-                    className="w-full border border-black/[0.1] bg-white py-2.5 pr-3 pl-10 text-sm text-academy-gray-800 placeholder-academy-gray-400 outline-none focus:border-academy-orange/50"
+                    className={cn(inputClass, "pl-10")}
                   />
                 </div>
                 {query.trim().length >= 2 && (
-                  <ul className="mt-2 max-h-44 divide-y divide-black/[0.04] overflow-y-auto border border-black/[0.08]">
+                  <ul className="mt-2 max-h-56 divide-y divide-v27-line overflow-y-auto rounded-xl bg-v27-canvas">
                     {searching && results.length === 0 && (
-                      <li className="px-3 py-2.5 text-[13px] text-academy-gray-500">
+                      <li className="px-4 py-3 text-sm text-v27-muted">
                         Ricerca...
                       </li>
                     )}
                     {!searching && results.length === 0 && (
-                      <li className="px-3 py-2.5 text-[13px] text-academy-gray-500">
+                      <li className="px-4 py-3 text-sm text-v27-muted">
                         Nessun account trovato. Il cliente deve registrarsi
                         prima.
                       </li>
@@ -227,12 +237,12 @@ export function CreateOrderModal({
                         <button
                           type="button"
                           onClick={() => setCustomer(c)}
-                          className="w-full px-3 py-2.5 text-left transition-colors hover:bg-academy-orange/5"
+                          className="w-full px-4 py-3 text-left transition-colors hover:bg-v27-peach"
                         >
-                          <span className="block text-sm font-bold text-academy-gray-800">
+                          <span className="block text-sm font-semibold">
                             {c.full_name || "—"}
                           </span>
-                          <span className="block text-[12px] text-academy-gray-500">
+                          <span className="block text-xs text-v27-muted">
                             {c.email}
                           </span>
                         </button>
@@ -246,16 +256,17 @@ export function CreateOrderModal({
 
           {/* Pack */}
           <div>
-            <label className="mb-1.5 block text-[11px] font-bold tracking-wider text-academy-gray-500 uppercase">
+            <label htmlFor="main-product" className={labelClass}>
               Pack / prodotto principale
             </label>
             <select
+              id="main-product"
               value={packSlug}
               onChange={(e) => {
                 setPackSlug(e.target.value);
                 setNeedsForce(false);
               }}
-              className="w-full border border-black/[0.1] bg-white px-3 py-2.5 text-sm text-academy-gray-800 outline-none focus:border-academy-orange/50"
+              className={inputClass}
             >
               <option value="">— Nessuno (solo masterclass) —</option>
               {MAIN_PRODUCTS.map((p) => (
@@ -268,30 +279,28 @@ export function CreateOrderModal({
 
           {/* Masterclasses */}
           <div>
-            <label className="mb-1.5 block text-[11px] font-bold tracking-wider text-academy-gray-500 uppercase">
+            <p className={labelClass}>
               Masterclass ({addons.length} selezionate)
-            </label>
-            <div className="max-h-56 space-y-1 overflow-y-auto border border-black/[0.08] p-2">
+            </p>
+            <div className="grid max-h-64 gap-1 overflow-y-auto rounded-xl bg-v27-canvas p-2">
               {MASTERCLASSES.map((m) => {
                 const checked = addons.includes(m.slug);
                 return (
                   <label
                     key={m.slug}
-                    className={`flex cursor-pointer items-center gap-2.5 px-2 py-1.5 text-[13px] transition-colors ${
-                      checked
-                        ? "bg-academy-orange/10 text-academy-gray-800"
-                        : "text-academy-gray-600 hover:bg-black/[0.02]"
+                    className={`flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${
+                      checked ? "bg-v27-peach" : "hover:bg-v27-surface"
                     }`}
                   >
                     <input
                       type="checkbox"
                       checked={checked}
                       onChange={() => toggleAddon(m.slug)}
-                      className="h-4 w-4 accent-academy-orange"
+                      className="h-4 w-4 accent-[#F09226]"
                     />
                     <span className="min-w-0 flex-1 truncate">{m.name}</span>
                     {m.international && (
-                      <span className="shrink-0 bg-black/[0.05] px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-academy-gray-500 uppercase">
+                      <span className="shrink-0 rounded-full bg-v27-ink px-2 py-0.5 text-[10px] font-medium text-white">
                         Int
                       </span>
                     )}
@@ -309,14 +318,14 @@ export function CreateOrderModal({
                       : MASTERCLASSES.map((m) => m.slug),
                   )
                 }
-                className="text-[11px] font-bold tracking-wider text-academy-gray-500 uppercase hover:text-academy-orange"
+                className="text-sm font-semibold text-v27-orange-ink"
               >
                 {addons.length === MASTERCLASSES.length
                   ? "Deseleziona tutte"
                   : "Seleziona tutte"}
               </button>
               {listPriceCents > 0 && (
-                <span className="text-[11px] text-academy-gray-400 tabular-nums">
+                <span className="text-xs text-v27-muted tabular-nums">
                   listino {formatEUR(listPriceCents)}
                 </span>
               )}
@@ -326,13 +335,14 @@ export function CreateOrderModal({
           {/* Payment */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1.5 block text-[11px] font-bold tracking-wider text-academy-gray-500 uppercase">
+              <label htmlFor="pay-method" className={labelClass}>
                 Metodo
               </label>
               <select
+                id="pay-method"
                 value={method}
                 onChange={(e) => setMethod(e.target.value)}
-                className="w-full border border-black/[0.1] bg-white px-3 py-2.5 text-sm text-academy-gray-800 outline-none focus:border-academy-orange/50"
+                className={inputClass}
               >
                 {PAYMENT_METHODS.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -342,46 +352,47 @@ export function CreateOrderModal({
               </select>
             </div>
             <div>
-              <label className="mb-1.5 block text-[11px] font-bold tracking-wider text-academy-gray-500 uppercase">
+              <label htmlFor="paid-amount" className={labelClass}>
                 Importo incassato (€)
               </label>
               <input
+                id="paid-amount"
                 type="text"
                 inputMode="decimal"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="es. 5900"
-                className="w-full border border-black/[0.1] bg-white px-3 py-2.5 text-sm text-academy-gray-800 placeholder-academy-gray-400 outline-none focus:border-academy-orange/50"
+                className={inputClass}
               />
             </div>
           </div>
-          <p className="-mt-3 text-[11px] text-academy-gray-400">
+          <p className="-mt-3 text-xs text-v27-muted">
             L&apos;importo compare nell&apos;email di conferma e nella lista
             ordini. Se lo lasci vuoto l&apos;email mostra il prezzo di listino
             {listPriceCents > 0 ? ` (${formatEUR(listPriceCents)})` : ""} e
             l&apos;ordine risulta a €0 in lista.
           </p>
 
-          <label className="flex cursor-pointer items-center gap-2.5 text-sm text-academy-gray-700">
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm">
             <input
               type="checkbox"
               checked={!silent}
               onChange={(e) => setSilent(!e.target.checked)}
-              className="h-4 w-4 accent-academy-orange"
+              className="h-4 w-4 accent-[#F09226]"
             />
             Invia email di conferma con i QR
           </label>
         </div>
 
         {error && (
-          <div className="mt-4 border border-red-500/30 bg-red-50 px-3 py-2 text-[13px] text-red-700">
+          <div className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">
             <p>{error}</p>
             {needsForce && (
               <button
                 type="button"
                 onClick={() => submit(true)}
                 disabled={saving}
-                className="mt-2 text-[11px] font-bold tracking-wider text-red-700 uppercase underline disabled:opacity-50"
+                className="mt-2 text-sm font-semibold text-red-800 underline disabled:opacity-50"
               >
                 Crea comunque
               </button>
@@ -389,20 +400,20 @@ export function CreateOrderModal({
           </div>
         )}
 
-        <div className="mt-6 flex items-center justify-end gap-2">
+        <div className="mt-6 flex flex-wrap items-center justify-end gap-2 border-t border-v27-line pt-4">
           <button
             onClick={onClose}
             disabled={saving}
-            className="border border-black/[0.1] bg-white px-4 py-2.5 text-[12px] font-bold tracking-wider text-academy-gray-600 uppercase transition-colors hover:text-academy-gray-800 disabled:opacity-50"
+            className="inline-flex h-11 items-center rounded-full bg-v27-canvas px-5 text-sm font-medium hover:bg-v27-peach disabled:opacity-50"
           >
             Annulla
           </button>
           <button
             onClick={() => submit(false)}
             disabled={!canSubmit}
-            className="flex items-center gap-2 bg-academy-orange px-5 py-2.5 text-[12px] font-bold tracking-wider text-white uppercase transition-all hover:brightness-110 disabled:opacity-50"
+            className={buttonClass("orange", "h-11 disabled:opacity-50")}
           >
-            <IconCheck className="h-3.5 w-3.5" />
+            <Check size={16} strokeWidth={2.5} aria-hidden />
             {saving
               ? "Creazione..."
               : silent
@@ -410,7 +421,7 @@ export function CreateOrderModal({
                 : "Crea e invia email"}
           </button>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

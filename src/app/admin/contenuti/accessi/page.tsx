@@ -1,13 +1,19 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { GradientText } from "@/components/shared/gradient-text";
+import { Check, RefreshCw } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { buttonClass, Mark } from "@/components/v27/ui";
 import {
-  IconArrowLeft,
-  IconCheck,
-  IconRefresh,
-} from "../../_components/icons";
+  AccountHeader,
+  BackLink,
+  Banner,
+  inputClass,
+  labelClass,
+  LoadingState,
+  pillClass,
+  Switch,
+} from "@/components/v27/panel-ui";
 
 type AccessRule = {
   product_slug: string;
@@ -44,9 +50,9 @@ export default function AccessRulesPage() {
   const [saving, setSaving] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [savedSlug, setSavedSlug] = useState<string | null>(null);
-  const [batchSaving, setBatchSaving] = useState<AccessRule["product_type"] | null>(
-    null,
-  );
+  const [batchSaving, setBatchSaving] = useState<
+    AccessRule["product_type"] | null
+  >(null);
 
   async function load() {
     setLoading(true);
@@ -109,7 +115,10 @@ export default function AccessRulesPage() {
 
     const trimmed = draft.maxEntries.trim();
     const maxEntries = trimmed === "" ? null : Number(trimmed);
-    if (maxEntries !== null && (!Number.isFinite(maxEntries) || maxEntries <= 0)) {
+    if (
+      maxEntries !== null &&
+      (!Number.isFinite(maxEntries) || maxEntries <= 0)
+    ) {
       setError("Ingressi deve essere un numero positivo oppure vuoto.");
       return;
     }
@@ -217,36 +226,23 @@ export default function AccessRulesPage() {
   }
 
   return (
-    <div className="space-y-6 lg:space-y-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Link
-            href="/admin/contenuti"
-            className="mb-4 inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.22em] text-academy-gray-500 uppercase transition-colors hover:text-academy-orange"
-          >
-            <IconArrowLeft className="h-3.5 w-3.5" />
-            Contenuti
-          </Link>
-          <p className="mb-2 text-[11px] font-bold tracking-[0.3em] text-academy-orange uppercase">
-            Check-in
-          </p>
-          <h1 className="text-3xl font-black text-academy-gray-800 md:text-4xl">
-            Accessi <GradientText>QR</GradientText>
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm text-academy-gray-500">
-            Definisci quante scansioni valide ha ogni QR prima di risultare
-            terminato. Lascia il campo vuoto per accessi illimitati.
-          </p>
-        </div>
-
-        <button
-          onClick={load}
-          className="inline-flex items-center gap-2 border border-black/[0.08] bg-white px-4 py-2.5 text-[11px] font-bold tracking-[0.18em] text-academy-gray-600 uppercase transition-all hover:border-academy-orange/35 hover:text-academy-orange"
-        >
-          <IconRefresh className="h-3.5 w-3.5" />
-          Aggiorna
-        </button>
-      </header>
+    <div className="grid min-w-0 gap-6 lg:gap-8">
+      <BackLink href="/admin/contenuti">Contenuti</BackLink>
+      <AccountHeader
+        eyebrow="Check-in"
+        title={
+          <>
+            Accessi <Mark>QR.</Mark>
+          </>
+        }
+        lead="Definisci quante scansioni valide ha ogni QR prima di risultare terminato. Lascia il campo vuoto per accessi illimitati."
+        aside={
+          <button onClick={load} className={cn(pillClass("light"), "h-11")}>
+            <RefreshCw size={15} strokeWidth={2.25} aria-hidden />
+            Aggiorna
+          </button>
+        }
+      />
 
       <section className="grid gap-3 md:grid-cols-3">
         <MetricCard label="Prodotti configurati" value={totals.total} />
@@ -254,22 +250,16 @@ export default function AccessRulesPage() {
         <MetricCard label="Con limite" value={totals.limited} />
       </section>
 
-      {error && (
-        <div className="border border-red-500/25 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
-          {error}
-        </div>
-      )}
+      {error && <Banner tone="error">{error}</Banner>}
 
       {role && role !== "admin" && (
-        <div className="border border-amber-500/30 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <Banner tone="warn">
           Il tuo ruolo puo leggere le regole, ma solo un admin puo modificarle.
-        </div>
+        </Banner>
       )}
 
       {loading ? (
-        <div className="border border-black/[0.08] bg-white p-12 text-center text-sm text-academy-gray-500">
-          Caricamento regole accesso...
-        </div>
+        <LoadingState label="Caricamento regole accesso…" />
       ) : (
         <div className="grid gap-6">
           <RuleGroup
@@ -319,16 +309,20 @@ function MetricCard({
 }) {
   return (
     <div
-      className={`border p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] ${
-        accent
-          ? "border-academy-orange/30 bg-academy-orange/[0.06]"
-          : "border-black/[0.08] bg-white"
-      }`}
+      className={cn(
+        "rounded-v27-tile p-5",
+        accent ? "bg-v27-ink text-white" : "bg-v27-surface shadow-v27-ring",
+      )}
     >
-      <p className="text-[10px] font-bold tracking-[0.24em] text-academy-gray-500 uppercase">
+      <p
+        className={cn(
+          "text-[13px]",
+          accent ? "text-white/60" : "text-v27-muted",
+        )}
+      >
         {label}
       </p>
-      <p className="mt-2 text-3xl font-black text-academy-gray-800 tabular-nums">
+      <p className="mt-2 font-grotesk text-[34px] font-semibold leading-none tracking-[-0.03em] tabular-nums">
         {value}
       </p>
     </div>
@@ -384,72 +378,38 @@ function RuleGroup({
   });
 
   return (
-    <section className="overflow-hidden border border-black/[0.08] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-black/[0.06] bg-black/[0.015] px-5 py-4">
+    <section className="overflow-hidden rounded-v27-card bg-v27-surface shadow-v27-ring">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-v27-line px-5 py-4 sm:px-6">
         <div>
-          <h2 className="text-[12px] font-black tracking-[0.24em] text-academy-gray-800 uppercase">
-            {title}
-          </h2>
-          <p className="mt-1 text-[12px] text-academy-gray-500">
-            {description}
-          </p>
+          <h2 className="font-grotesk text-lg font-semibold">{title}</h2>
+          <p className="mt-0.5 text-sm text-v27-muted">{description}</p>
         </div>
         {isWorkshopGroup ? (
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2 border border-black/[0.08] bg-white px-3 py-2">
-              <span className="text-[10px] font-bold tracking-[0.18em] text-academy-gray-500 uppercase">
-                Tutte
+            <div className="flex items-center gap-2.5 rounded-full bg-v27-canvas py-1.5 pl-4 pr-1.5">
+              <span className="text-xs font-medium text-v27-muted">
+                Tutte · {allActive ? "On" : noneActive ? "Off" : "Mix"}
               </span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={allActive}
-                aria-label="Attiva o disattiva tutte le masterclass"
-                onClick={() => onGroupActive(type, !allActive)}
+              <Switch
+                checked={allActive}
+                onChange={() => onGroupActive(type, !allActive)}
                 disabled={!canEdit}
-                className={`relative inline-flex h-8 w-[82px] shrink-0 items-center border p-1 transition-all duration-200 focus-visible:ring-2 focus-visible:ring-academy-orange/40 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45 ${
-                  allActive
-                    ? "border-academy-orange bg-academy-orange text-[#111]"
-                    : noneActive
-                      ? "border-black/[0.12] bg-black/[0.05] text-academy-gray-500"
-                      : "border-academy-orange/45 bg-academy-orange/15 text-academy-orange"
-                }`}
-              >
-                <span
-                  className={`absolute top-1 h-6 w-6 bg-white shadow-[0_2px_8px_rgba(0,0,0,0.18)] transition-[left] duration-200 ${
-                    allActive ? "left-[52px]" : "left-1"
-                  }`}
-                  aria-hidden
-                />
-                <span
-                  className={`absolute left-3 text-[9px] font-black tracking-[0.16em] uppercase transition-opacity ${
-                    allActive ? "opacity-100" : "opacity-0"
-                  }`}
-                  aria-hidden
-                >
-                  On
-                </span>
-                <span
-                  className={`absolute right-2 text-[9px] font-black tracking-[0.16em] uppercase transition-opacity ${
-                    allActive ? "opacity-0" : "opacity-100"
-                  }`}
-                  aria-hidden
-                >
-                  {noneActive ? "Off" : "Mix"}
-                </span>
-              </button>
+                label="Attiva o disattiva tutte le masterclass"
+              />
             </div>
-
             <button
               onClick={() => onGroupSave(type)}
               disabled={!canEdit || !groupDirty || batchSaving === type}
-              className="inline-flex min-w-[154px] items-center justify-center gap-1.5 bg-academy-orange px-4 py-2.5 text-[10px] font-black tracking-[0.16em] text-white uppercase transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:bg-black/10 disabled:text-academy-gray-400"
+              className={buttonClass(
+                "orange",
+                "h-11 min-w-[170px] disabled:cursor-not-allowed disabled:opacity-50",
+              )}
             >
               {batchSaving === type ? (
                 "..."
               ) : savedSlug === type ? (
                 <>
-                  <IconCheck className="h-3.5 w-3.5" />
+                  <Check size={16} strokeWidth={2.5} aria-hidden />
                   Salvate
                 </>
               ) : (
@@ -458,13 +418,13 @@ function RuleGroup({
             </button>
           </div>
         ) : (
-          <span className="text-[11px] font-bold tracking-[0.18em] text-academy-orange uppercase">
+          <span className="rounded-v27-tag bg-v27-peach px-2.5 py-1 text-xs font-medium">
             {rules.length} regole
           </span>
         )}
       </div>
 
-      <div className="divide-y divide-black/[0.06]">
+      <div className="divide-y divide-v27-line">
         {rules.map((rule) => {
           const draft = drafts[rule.product_slug] ?? {
             maxEntries: "",
@@ -479,40 +439,32 @@ function RuleGroup({
           return (
             <div
               key={rule.product_slug}
-              className="grid gap-4 px-5 py-4 lg:grid-cols-[1fr_180px_140px_130px] lg:items-center"
+              className="grid gap-4 px-5 py-4 sm:px-6 lg:grid-cols-[1fr_180px_140px_150px] lg:items-center"
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-bold tracking-[0.18em] uppercase ${
+                    className={cn(
+                      "rounded-v27-tag px-2.5 py-1 text-xs font-medium",
                       rule.active
-                        ? "bg-emerald-500/10 text-emerald-700"
-                        : "bg-black/[0.04] text-academy-gray-500"
-                    }`}
+                        ? "bg-emerald-50 text-emerald-800"
+                        : "bg-v27-canvas text-v27-muted",
+                    )}
                   >
-                    <span
-                      className={`h-1.5 w-1.5 ${
-                        rule.active ? "bg-emerald-500" : "bg-academy-gray-400"
-                      }`}
-                    />
                     {rule.active ? "Attivo" : "Disattivato"}
                   </span>
-                  <span className="text-[10px] font-bold tracking-[0.18em] text-academy-gray-400 uppercase">
+                  <span className="text-xs text-v27-muted">
                     {TYPE_LABEL[rule.product_type]}
                   </span>
                 </div>
-                <h3 className="mt-2 truncate text-sm font-black text-academy-gray-800">
-                  {rule.label}
-                </h3>
-                <p className="mt-1 font-mono text-[11px] text-academy-gray-500">
+                <h3 className="mt-2 truncate font-semibold">{rule.label}</h3>
+                <p className="mt-0.5 font-mono text-xs text-v27-muted">
                   {rule.product_slug}
                 </p>
               </div>
 
               <label className="block">
-                <span className="mb-1.5 block text-[10px] font-bold tracking-[0.18em] text-academy-gray-500 uppercase">
-                  Ingressi
-                </span>
+                <span className={labelClass}>Ingressi</span>
                 <input
                   type="number"
                   min={1}
@@ -522,70 +474,39 @@ function RuleGroup({
                   }
                   disabled={!canEdit}
                   placeholder="Illimitato"
-                  className="w-full border border-black/[0.1] bg-white px-3 py-2 font-mono text-sm text-academy-gray-800 outline-none transition-colors focus:border-academy-orange/50 disabled:bg-black/[0.03] disabled:text-academy-gray-400"
+                  className={cn(inputClass, "font-mono text-sm")}
                 />
               </label>
 
               <div className="flex items-center justify-between gap-3 lg:justify-start">
-                <span className="text-[10px] font-bold tracking-[0.18em] text-academy-gray-500 uppercase">
-                  Stato
-                </span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={draft.active}
-                  aria-label={`${draft.active ? "Disattiva" : "Attiva"} ${rule.label}`}
-                  onClick={() =>
+                <span className="text-sm font-medium">Stato</span>
+                <Switch
+                  checked={draft.active}
+                  onChange={() =>
                     onDraft(rule.product_slug, { active: !draft.active })
                   }
                   disabled={!canEdit}
-                  className={`group relative inline-flex h-8 w-[76px] shrink-0 items-center border p-1 transition-all duration-200 focus-visible:ring-2 focus-visible:ring-academy-orange/40 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45 ${
-                    draft.active
-                      ? "border-academy-orange bg-academy-orange text-[#111]"
-                      : "border-black/[0.12] bg-black/[0.05] text-academy-gray-500"
-                  }`}
-                >
-                  <span
-                    className={`absolute top-1 h-6 w-6 bg-white shadow-[0_2px_8px_rgba(0,0,0,0.18)] transition-[left] duration-200 ${
-                      draft.active ? "left-[46px]" : "left-1"
-                    }`}
-                    aria-hidden
-                  />
-                  <span
-                    className={`absolute text-[9px] font-black tracking-[0.16em] uppercase transition-opacity ${
-                      draft.active
-                        ? "left-3 opacity-100"
-                        : "left-3 opacity-0"
-                    }`}
-                    aria-hidden
-                  >
-                    On
-                  </span>
-                  <span
-                    className={`absolute right-2 text-[9px] font-black tracking-[0.16em] uppercase transition-opacity ${
-                      draft.active ? "opacity-0" : "opacity-100"
-                    }`}
-                    aria-hidden
-                  >
-                    Off
-                  </span>
-                </button>
+                  label={`${draft.active ? "Disattiva" : "Attiva"} ${rule.label}`}
+                />
               </div>
 
               <div className="flex items-center justify-between gap-3 lg:justify-end">
-                <span className="text-[11px] font-bold text-academy-gray-500">
+                <span className="text-xs text-v27-muted">
                   {formatLimit(rule.max_entries)}
                 </span>
                 <button
                   onClick={() => onSave(rule)}
                   disabled={!canEdit || !dirty || saving === rule.product_slug}
-                  className="inline-flex min-w-[96px] items-center justify-center gap-1.5 bg-academy-orange px-3 py-2 text-[10px] font-black tracking-[0.16em] text-white uppercase transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:bg-black/10 disabled:text-academy-gray-400"
+                  className={cn(
+                    pillClass("ink"),
+                    "min-w-[96px] justify-center",
+                  )}
                 >
                   {saving === rule.product_slug ? (
                     "..."
                   ) : savedSlug === rule.product_slug ? (
                     <>
-                      <IconCheck className="h-3.5 w-3.5" />
+                      <Check size={14} strokeWidth={2.5} aria-hidden />
                       Salvato
                     </>
                   ) : (

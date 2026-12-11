@@ -1,11 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { GradientText } from "@/components/shared/gradient-text";
 import { ADMIN_TOGGLEABLE_WORKSHOPS } from "@/lib/constants/workshops";
 import type { MasterclassVisibilityMap } from "@/lib/settings/masterclass-visibility";
-import { IconArrowLeft, IconCheck, IconRefresh } from "../../_components/icons";
+import { Check, RefreshCw } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { buttonClass, Mark } from "@/components/v27/ui";
+import {
+  AccountHeader,
+  BackLink,
+  Banner,
+  LoadingState,
+  pillClass,
+  Switch,
+} from "@/components/v27/panel-ui";
 
 export default function MasterclassVisibilityPage() {
   const [visibility, setVisibility] = useState<MasterclassVisibilityMap>({});
@@ -90,191 +98,138 @@ export default function MasterclassVisibilityPage() {
   const canEdit = role === "admin";
 
   return (
-    <div className="space-y-6 lg:space-y-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Link
-            href="/admin/contenuti"
-            className="mb-4 inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.22em] text-academy-gray-500 uppercase transition-colors hover:text-academy-orange"
-          >
-            <IconArrowLeft className="h-3.5 w-3.5" />
-            Contenuti
-          </Link>
-          <p className="mb-2 text-[11px] font-bold tracking-[0.3em] text-academy-orange uppercase">
-            Visibilità
-          </p>
-          <h1 className="text-3xl font-black text-academy-gray-800 md:text-4xl">
-            Attivazione <GradientText>Masterclass</GradientText>
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm text-academy-gray-500">
-            Attiva o nascondi le masterclass sulla piattaforma. Le masterclass
-            disattivate non compaiono nel catalogo né nei selettori pack.
-          </p>
-        </div>
-        <button
-          onClick={load}
-          className="inline-flex items-center gap-2 border border-black/[0.08] bg-white px-4 py-2.5 text-[11px] font-bold tracking-[0.18em] text-academy-gray-600 uppercase transition-all hover:border-academy-orange/35 hover:text-academy-orange"
-        >
-          <IconRefresh className="h-3.5 w-3.5" />
-          Aggiorna
-        </button>
-      </header>
+    <div className="grid min-w-0 gap-6 lg:gap-8">
+      <BackLink href="/admin/contenuti">Contenuti</BackLink>
+      <AccountHeader
+        eyebrow="Visibilità"
+        title={
+          <>
+            Attivazione <Mark>masterclass.</Mark>
+          </>
+        }
+        lead="Attiva o nascondi le masterclass sulla piattaforma. Le masterclass disattivate non compaiono nel catalogo né nei selettori pack."
+        aside={
+          <button onClick={load} className={cn(pillClass("light"), "h-11")}>
+            <RefreshCw size={15} strokeWidth={2.25} aria-hidden />
+            Aggiorna
+          </button>
+        }
+      />
 
-      {error && (
-        <div className="border border-red-500/25 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
-          {error}
-        </div>
-      )}
+      {error && <Banner tone="error">{error}</Banner>}
 
       {role && role !== "admin" && (
-        <div className="border border-amber-500/30 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <Banner tone="warn">
           Il tuo ruolo può leggere la configurazione, ma solo un admin può
           modificarla.
-        </div>
+        </Banner>
       )}
 
       {loading ? (
-        <div className="border border-black/[0.08] bg-white p-12 text-center text-sm text-academy-gray-500">
-          Caricamento...
-        </div>
+        <LoadingState label="Caricamento…" />
       ) : (
         <>
           {/* Modalità Sconti — conversion-focused /masterclass layout */}
-          <div
-            className={`flex items-center justify-between gap-4 border px-5 py-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] ${
+          <section
+            className={cn(
+              "flex items-center justify-between gap-4 rounded-v27-card p-5 sm:p-6",
               salesMode
-                ? "border-academy-orange/40 bg-academy-orange/[0.04]"
-                : "border-black/[0.08] bg-white"
-            }`}
+                ? "bg-v27-peach ring-2 ring-v27-orange"
+                : "bg-v27-surface shadow-v27-ring",
+            )}
           >
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-sm font-black text-academy-gray-800">
+                <h2 className="font-grotesk text-lg font-semibold">
                   Modalità Sconti
-                </h3>
+                </h2>
                 <span
-                  className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-bold tracking-[0.18em] uppercase ${
+                  className={cn(
+                    "rounded-v27-tag px-2.5 py-1 text-xs font-medium",
                     salesMode
-                      ? "bg-academy-orange/15 text-academy-orange"
-                      : "bg-black/[0.06] text-academy-gray-500"
-                  }`}
+                      ? "bg-v27-orange text-v27-ink"
+                      : "bg-v27-canvas text-v27-muted",
+                  )}
                 >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${salesMode ? "bg-academy-orange" : "bg-academy-gray-400"}`}
-                  />
                   {salesMode ? "Attiva" : "Disattiva"}
                 </span>
               </div>
-              <p className="mt-1 text-[12px] text-academy-gray-500">
-                Trasforma la pagina /masterclass in modalità conversione:
-                countdown e prezzo promo nell&apos;hero, prezzi in massima
-                evidenza con CTA &quot;Acquista ora&quot; sulle card e popup di
-                urgenza all&apos;exit intent. Si applica al meglio con una promo
-                automatica masterclass attiva (countdown e prezzi barrati).
+              {/* TODO(copy) — updated: the v27 page has no exit-intent popup
+                  or floating bar, only the promo strip with countdown. */}
+              <p className="mt-1 text-sm text-v27-muted">
+                Mostra in /masterclass una fascia promo con prezzo scontato e
+                countdown. Si applica al meglio con una promo automatica
+                masterclass attiva (countdown e prezzi barrati).
               </p>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={salesMode}
-              aria-label={
+            <Switch
+              checked={salesMode}
+              onChange={toggleSalesMode}
+              disabled={!canEdit || salesModeSaving}
+              label={
                 salesMode
                   ? "Disattiva modalità sconti"
                   : "Attiva modalità sconti"
               }
-              onClick={toggleSalesMode}
-              disabled={!canEdit || salesModeSaving}
-              style={{
-                backgroundColor: salesMode ? "#F09226" : "rgba(0,0,0,0.12)",
-              }}
-              className="relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <span
-                style={{
-                  transform: salesMode ? "translateX(20px)" : "translateX(2px)",
-                }}
-                className="absolute top-[2px] left-0 block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200"
-              />
-            </button>
-          </div>
+            />
+          </section>
 
-          <div className="overflow-hidden border border-black/[0.08] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-            <div className="divide-y divide-black/[0.06]">
+          <section className="overflow-hidden rounded-v27-card bg-v27-surface shadow-v27-ring">
+            <div className="divide-y divide-v27-line">
               {ADMIN_TOGGLEABLE_WORKSHOPS.map((w) => {
                 const on = isVisible(w.slug, w.hidden ?? false);
                 return (
                   <div
                     key={w.slug}
-                    className="flex items-center justify-between gap-4 px-5 py-5"
+                    className="flex items-center justify-between gap-4 px-5 py-5 sm:px-6"
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-sm font-black text-academy-gray-800">
-                          {w.title}
-                        </h3>
+                        <h3 className="font-semibold">{w.title}</h3>
                         <span
-                          className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-bold tracking-[0.18em] uppercase ${
+                          className={cn(
+                            "rounded-v27-tag px-2.5 py-1 text-xs font-medium",
                             on
-                              ? "bg-emerald-500/10 text-emerald-700"
-                              : "bg-black/[0.06] text-academy-gray-500"
-                          }`}
+                              ? "bg-emerald-50 text-emerald-800"
+                              : "bg-v27-canvas text-v27-muted",
+                          )}
                         >
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${on ? "bg-emerald-500" : "bg-academy-gray-400"}`}
-                          />
                           {on ? "Visibile" : "Nascosta"}
                         </span>
                       </div>
-                      <p className="mt-1 text-[12px] text-academy-gray-500">
+                      <p className="mt-1 text-sm text-v27-muted">
                         {w.subtitle}
                       </p>
-                      <p className="mt-0.5 text-[11px] font-semibold text-academy-gray-400">
+                      <p className="mt-0.5 text-xs text-v27-muted">
                         {w.trainerLabel} · {w.date}
                       </p>
                     </div>
-
-                    {/* Toggle switch */}
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={on}
-                      aria-label={
-                        on ? `Nascondi ${w.title}` : `Mostra ${w.title}`
-                      }
-                      onClick={() =>
+                    <Switch
+                      checked={on}
+                      onChange={() =>
                         canEdit && toggle(w.slug, w.hidden ?? false)
                       }
                       disabled={!canEdit}
-                      style={{
-                        backgroundColor: on ? "#F09226" : "rgba(0,0,0,0.12)",
-                      }}
-                      className="relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 focus:outline-none disabled:cursor-not-allowed"
-                    >
-                      <span
-                        style={{
-                          transform: on
-                            ? "translateX(20px)"
-                            : "translateX(2px)",
-                        }}
-                        className="absolute top-[2px] left-0 block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200"
-                      />
-                    </button>
+                      label={on ? `Nascondi ${w.title}` : `Mostra ${w.title}`}
+                    />
                   </div>
                 );
               })}
             </div>
-
-            <div className="flex justify-end border-t border-black/[0.06] bg-black/[0.015] px-5 py-4">
+            <div className="flex justify-end border-t border-v27-line px-5 py-4 sm:px-6">
               <button
                 onClick={save}
                 disabled={!canEdit || saving}
-                className="inline-flex min-w-[160px] items-center justify-center gap-1.5 bg-academy-orange px-5 py-2.5 text-[11px] font-black tracking-[0.16em] text-white uppercase transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:bg-black/10 disabled:text-academy-gray-400"
+                className={buttonClass(
+                  "orange",
+                  "h-11 min-w-[170px] disabled:cursor-not-allowed disabled:opacity-50",
+                )}
               >
                 {saving ? (
                   "..."
                 ) : saved ? (
                   <>
-                    <IconCheck className="h-3.5 w-3.5" />
+                    <Check size={16} strokeWidth={2.5} aria-hidden />
                     Salvato
                   </>
                 ) : (
@@ -282,7 +237,7 @@ export default function MasterclassVisibilityPage() {
                 )}
               </button>
             </div>
-          </div>
+          </section>
         </>
       )}
     </div>

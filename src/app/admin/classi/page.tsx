@@ -2,18 +2,21 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { GradientText } from "@/components/shared/gradient-text";
 import {
   getBundles,
   getProductBySlug,
   getMasterclassProducts,
 } from "@/lib/constants/packs";
+import { ChevronDown, Search, User, Users } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Mark } from "@/components/v27/ui";
 import {
-  IconSearch,
-  IconUser,
-  IconUsers,
-  IconArrowDown,
-} from "../_components/icons";
+  AccountHeader,
+  Banner,
+  inputClass,
+  LoadingState,
+  pillClass,
+} from "@/components/v27/panel-ui";
 
 // ─── Static class definitions (from content constants) ──────────────────────
 const PERCORSO_KEY = "percorso";
@@ -254,60 +257,66 @@ export default function AdminClassiPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="mb-2 text-[11px] font-bold tracking-[0.3em] text-academy-orange uppercase">
-            Gestione
-          </p>
-          <h1 className="text-3xl font-black text-academy-gray-800 md:text-4xl">
-            <GradientText>Classi</GradientText>
-          </h1>
-          <p className="mt-2 text-sm text-academy-gray-500">
+    <div className="grid min-w-0 gap-6">
+      <AccountHeader
+        eyebrow="Gestione"
+        title={<Mark>Classi.</Mark>}
+        lead={
+          <>
             {CLASS_DEFS.length} classi · {totalMembers} iscritti{" "}
             {showTest ? "(test inclusi)" : "live"}
-          </p>
-        </div>
-        <button
-          onClick={() => setShowTest((v) => !v)}
-          className={`flex items-center gap-2 border px-4 py-2.5 text-[12px] font-bold tracking-wider uppercase transition-colors ${
-            showTest
-              ? "border-amber-500/40 bg-amber-500/10 text-amber-700"
-              : "border-black/[0.08] bg-white text-academy-gray-600 hover:text-academy-gray-800"
-          }`}
-          title={
-            showTest
-              ? "Nascondi iscritti da ordini test"
-              : "Mostra anche iscritti da ordini test"
-          }
-        >
-          {showTest ? "Test ON" : "Test OFF"}
-        </button>
-      </header>
+          </>
+        }
+        aside={
+          <button
+            onClick={() => setShowTest((v) => !v)}
+            aria-pressed={showTest}
+            className={cn(
+              pillClass("light"),
+              "h-11",
+              showTest && "bg-amber-100 text-amber-900",
+            )}
+            title={
+              showTest
+                ? "Nascondi iscritti da ordini test"
+                : "Mostra anche iscritti da ordini test"
+            }
+          >
+            {showTest ? "Test ON" : "Test OFF"}
+          </button>
+        }
+      />
 
       <div className="relative">
-        <IconSearch className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-academy-gray-400" />
+        <Search
+          size={16}
+          strokeWidth={2.25}
+          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-v27-muted"
+          aria-hidden
+        />
+        <label htmlFor="classi-search" className="sr-only">
+          Cerca un iscritto
+        </label>
         <input
+          id="classi-search"
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Cerca un iscritto per nome, email o codice fiscale..."
-          className="w-full border border-black/[0.08] bg-white py-2.5 pr-3 pl-10 text-sm text-academy-gray-800 placeholder-academy-gray-400 outline-none transition-colors focus:border-academy-orange/50"
+          className={cn(inputClass, "bg-v27-surface pl-10")}
         />
       </div>
 
       {loadError && (
-        <div className="border border-red-500/30 bg-red-500/[0.06] px-4 py-3 text-[13px] text-red-700">
+        <Banner tone="error">
           Errore nel caricamento dei roster: {loadError}
-        </div>
+        </Banner>
       )}
 
       {loading ? (
-        <div className="border border-black/[0.08] bg-white p-12 text-center text-sm text-academy-gray-500 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-          Caricamento...
-        </div>
+        <LoadingState label="Caricamento…" />
       ) : (
-        <ul className="space-y-3">
+        <ul className="grid gap-3">
           {CLASS_DEFS.map((cls) => {
             const all = membersByClass[cls.key] ?? [];
             const members = filterMembers(all);
@@ -319,91 +328,99 @@ export default function AdminClassiPage() {
             return (
               <li
                 key={cls.key}
-                className={`border bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] ${
-                  isPercorso
-                    ? "border-academy-orange/30"
-                    : "border-black/[0.08]"
-                }`}
+                className={cn(
+                  "overflow-hidden rounded-v27-card bg-v27-surface shadow-v27-ring",
+                  isPercorso && "ring-2 ring-v27-orange",
+                )}
               >
                 <button
                   onClick={() => toggle(cls.key)}
-                  className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-black/[0.015]"
+                  aria-expanded={open}
+                  className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-v27-canvas"
                 >
-                  <div
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center ${
+                  <span
+                    className={cn(
+                      "grid size-10 shrink-0 place-items-center rounded-xl",
                       isPercorso
-                        ? "bg-academy-orange/15 text-academy-orange"
-                        : "bg-black/[0.04] text-academy-gray-500"
-                    }`}
+                        ? "bg-v27-orange text-v27-ink"
+                        : "bg-v27-canvas text-v27-muted",
+                    )}
                   >
-                    <IconUsers className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-bold text-academy-gray-800">
+                    <Users size={18} strokeWidth={2.25} aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">
                       {cls.title}
-                    </p>
-                    <p className="truncate text-[12px] text-academy-gray-500">
+                    </span>
+                    <span className="block truncate text-xs text-v27-muted">
                       {cls.subtitle}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-2">
                     {depositCount > 0 && (
-                      <span className="inline-flex items-center gap-1 bg-academy-orange/10 px-2 py-0.5 text-[10px] font-bold tracking-wider text-academy-orange uppercase">
-                        ◆ {depositCount} caparra
+                      <span className="rounded-v27-tag bg-v27-peach px-2.5 py-1 text-xs font-medium text-v27-orange-ink">
+                        {depositCount} caparra
                       </span>
                     )}
-                    <span className="inline-flex items-center gap-1.5 bg-black/[0.04] px-2.5 py-1 text-[12px] font-bold text-academy-gray-700 tabular-nums">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-v27-canvas px-2.5 py-1 text-xs font-semibold tabular-nums">
                       {members.length}
-                      <IconUser className="h-3.5 w-3.5 text-academy-gray-500" />
+                      <User size={13} strokeWidth={2.25} aria-hidden />
+                      <span className="sr-only">iscritti</span>
                     </span>
-                    <IconArrowDown
-                      className={`h-4 w-4 text-academy-gray-400 transition-transform ${
-                        open ? "rotate-180" : ""
-                      }`}
+                    <ChevronDown
+                      size={18}
+                      strokeWidth={2.25}
+                      className={cn(
+                        "text-v27-muted transition-transform",
+                        open && "rotate-180",
+                      )}
+                      aria-hidden
                     />
-                  </div>
+                  </span>
                 </button>
 
                 {open && (
-                  <div className="border-t border-black/[0.06]">
+                  <div className="border-t border-v27-line">
                     {members.length === 0 ? (
-                      <p className="px-5 py-6 text-center text-[13px] text-academy-gray-400">
+                      <p className="px-5 py-6 text-center text-sm text-v27-muted">
                         Nessun iscritto{q ? " corrisponde alla ricerca" : ""}.
                       </p>
                     ) : (
-                      <ul className="divide-y divide-black/[0.04]">
+                      <ul className="divide-y divide-v27-line">
                         {members.map((m) => (
                           <li
                             key={`${cls.key}-${m.userId}`}
                             className="flex items-start gap-3 px-5 py-3"
                           >
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center bg-academy-gray-800/[0.06] text-[11px] font-bold tracking-wider text-academy-gray-700">
+                            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-v27-ink text-xs font-semibold text-v27-orange">
                               {initials(m.name) || (
-                                <IconUser className="h-4 w-4" />
+                                <User
+                                  size={15}
+                                  strokeWidth={2.25}
+                                  aria-hidden
+                                />
                               )}
-                            </div>
+                            </span>
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                <p className="font-bold text-academy-gray-800">
-                                  {m.name}
-                                </p>
+                                <p className="font-semibold">{m.name}</p>
                                 {isPercorso && m.tier && (
-                                  <span className="bg-academy-gray-800 px-1.5 py-px text-[9px] font-bold tracking-wider text-white uppercase">
+                                  <span className="rounded-full bg-v27-ink px-2 py-0.5 text-[10px] font-medium uppercase text-white">
                                     {m.tier}
                                   </span>
                                 )}
                                 {m.isDeposit && (
-                                  <span className="inline-flex items-center gap-1 bg-academy-orange/10 px-1.5 py-px text-[9px] font-bold tracking-wider text-academy-orange uppercase">
-                                    ◆ Caparra
+                                  <span className="rounded-full bg-v27-peach px-2 py-0.5 text-[10px] font-medium text-v27-orange-ink">
+                                    Caparra
                                   </span>
                                 )}
                                 {m.ticketUsed && (
-                                  <span className="bg-black/[0.05] px-1.5 py-px text-[9px] font-bold tracking-wider text-academy-gray-500 uppercase">
+                                  <span className="rounded-full bg-v27-canvas px-2 py-0.5 text-[10px] font-medium text-v27-muted">
                                     Ticket usato
                                   </span>
                                 )}
                               </div>
-                              <div className="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[12px] text-academy-gray-500">
+                              <div className="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-v27-muted">
                                 {m.email && <span>{m.email}</span>}
                                 {m.phone && (
                                   <span className="tabular-nums">

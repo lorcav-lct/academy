@@ -52,8 +52,8 @@ export function EventFilter({ value, onChange }: EventFilterProps) {
   }
 
   return (
-    <div className="border border-black/[0.08] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-      <div className="flex">
+    <div className="rounded-v27-card bg-v27-surface p-1.5 shadow-v27-ring">
+      <div className="grid grid-cols-3 gap-1">
         {MODES.map((mode) => {
           const isActive = value.mode === mode.key;
           return (
@@ -61,10 +61,10 @@ export function EventFilter({ value, onChange }: EventFilterProps) {
               key={mode.key}
               onClick={() => selectMode(mode.key)}
               aria-pressed={isActive}
-              className={`flex-1 border-r border-black/[0.06] py-3 text-[11px] font-bold tracking-[0.15em] uppercase transition-colors last:border-r-0 ${
+              className={`h-11 rounded-xl text-sm font-medium transition-colors ${
                 isActive
-                  ? "bg-academy-orange text-white"
-                  : "text-academy-gray-500 hover:bg-black/[0.02] hover:text-academy-gray-800"
+                  ? "bg-v27-ink text-white"
+                  : "text-v27-muted hover:bg-v27-canvas hover:text-v27-ink"
               }`}
             >
               {mode.label}
@@ -74,7 +74,7 @@ export function EventFilter({ value, onChange }: EventFilterProps) {
       </div>
 
       {value.mode === "masterclass" && (
-        <div className="border-t border-black/[0.06] p-3">
+        <div className="p-1.5 pt-2">
           <label htmlFor="scanner-masterclass" className="sr-only">
             Masterclass da filtrare
           </label>
@@ -84,7 +84,7 @@ export function EventFilter({ value, onChange }: EventFilterProps) {
             onChange={(e) =>
               onChange({ mode: "masterclass", slug: e.target.value || null })
             }
-            className="w-full border border-black/[0.1] bg-white px-3 py-2.5 text-sm font-bold text-academy-gray-800 outline-none transition-colors focus:border-academy-orange/50"
+            className="block h-11 w-full rounded-xl bg-v27-canvas px-4 text-[15px] font-medium shadow-v27-ring outline-none focus:ring-2 focus:ring-v27-orange"
           >
             <option value="">Tutte le masterclass</option>
             {MASTERCLASSES.map((p) => (

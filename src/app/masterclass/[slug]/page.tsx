@@ -5,9 +5,16 @@ import {
   PUBLIC_WORKSHOPS,
   getWorkshopBySlug,
 } from "@/lib/constants/workshops";
-import { getProductBySlug } from "@/lib/constants/packs";
-import { WorkshopDetail } from "@/components/workshops/workshop-detail";
+import {
+  loadMasterclassOffer,
+  loadMasterclassOffers,
+} from "@/lib/masterclass/offer";
 import { MetaViewContent } from "@/components/analytics/meta-view-content";
+import { MasterclassDetail } from "@/components/v27/masterclass/detail";
+import { CONTAINER } from "@/components/v27/ui";
+
+// Promo price and date status are computed per request.
+export const dynamic = "force-dynamic";
 
 interface MasterclassPageProps {
   params: Promise<{ slug: string }>;
@@ -40,21 +47,28 @@ export default async function MasterclassPage({
   const workshop = getWorkshopBySlug(slug);
   if (!workshop) notFound();
 
-  // "Altri masterclass" mostra solo voci pubbliche della stessa categoria
-  // (Pro↔Pro, International↔International), mai hidden.
-  const otherWorkshops = PUBLIC_WORKSHOPS.filter(
-    (w) => w.slug !== slug && !!w.international === !!workshop.international,
-  );
-  const priceCents = getProductBySlug(slug)?.priceCents;
+  // "Altre masterclass": only public entries of the same line
+  // (Pro↔Pro, International↔International), never hidden ones.
+  const [offer, others] = await Promise.all([
+    loadMasterclassOffer(workshop),
+    loadMasterclassOffers(
+      PUBLIC_WORKSHOPS.filter(
+        (w) =>
+          w.slug !== slug && !!w.international === !!workshop.international,
+      ),
+    ),
+  ]);
 
   return (
-    <>
+    <div data-design="v27" className="text-v27-ink">
       <MetaViewContent
         contentId={slug}
         contentName={workshop.title}
-        value={priceCents !== undefined ? priceCents / 100 : undefined}
+        value={offer.pricing ? offer.pricing.final / 100 : undefined}
       />
-      <WorkshopDetail workshop={workshop} otherWorkshops={otherWorkshops} />
-    </>
+      <div className={`${CONTAINER} pb-24`}>
+        <MasterclassDetail offer={offer} others={others} />
+      </div>
+    </div>
   );
 }

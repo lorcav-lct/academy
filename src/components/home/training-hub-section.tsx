@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -320,7 +321,7 @@ export function TrainingHubSection() {
             </p>
           </div>
 
-          <a
+          <Link
             href="/pack"
             className="shrink-0 inline-flex items-center gap-3 px-8 py-4 text-sm font-black tracking-[0.16em] uppercase transition-all duration-200 hover:opacity-85"
             style={{ background: "#F09226", color: "#111111" }}
@@ -329,7 +330,7 @@ export function TrainingHubSection() {
             <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor">
               <path d="M6 3l5 5-5 5-1.4-1.4L8.2 8 4.6 4.4z" />
             </svg>
-          </a>
+          </Link>
         </div>
       </div>
     </section>
