@@ -1,8 +1,10 @@
 /**
- * Shared building blocks for transactional emails.
- * Style language matches /checkout and /conferma:
- *   - squared corners, bold typography, orange accent (#F09226), dark brand bar
- *   - light body bg for inbox readability (Stripe/Apple/Linear pattern)
+ * Shared building blocks for transactional emails — Academy 2027 (v27) design.
+ * Email translation of the v27 tokens (globals.css `@theme` v27):
+ *   - flat surfaces: canvas #f5f5f7, white cards with a 1px ring, solid Ink blocks
+ *   - rounded cards/pills, titles capped at weight 600 (client rule)
+ *   - no gradients, shadows, rgba or text glyphs used as icons (Outlook-safe hex only)
+ *   - Archivo/Manrope where the client loads web fonts, system stack elsewhere
  *   - inline styles only (Outlook + Gmail safe)
  */
 import type { CSSProperties, ReactNode } from "react";
@@ -18,31 +20,43 @@ import {
   Link,
   Img,
   Preview,
+  Button,
 } from "@react-email/components";
 
 /* ──────────────────────────────────────────────────────────────
-   Tokens
+   Tokens (rgba pre-blended to hex: Outlook ignores alpha)
 ─────────────────────────────────────────────────────────────── */
 export const COLORS = {
   orange: "#F09226",
-  orangeSoft: "rgba(240,146,38,0.08)",
-  orangeStrong: "rgba(240,146,38,0.32)",
-  dark: "#1a1a1a",
-  darkSoft: "#26262a",
+  /** Orange text on white: #F09226 fails contrast. */
+  orangeInk: "#a85a00",
+  /** v27 peach (orange 14% on white). */
+  peach: "#fdf0e1",
+  ink: "#1a1a1a",
+  /** Hairline on Ink (white 10% on #1a1a1a). */
+  inkLine: "#313131",
+  /** Secondary text on Ink (white 60%). */
+  inkMuted: "#a3a3a3",
   white: "#ffffff",
-  bg: "#f5f5f5",
+  bg: "#f5f5f7",
   surface: "#ffffff",
-  border: "#e6e6e6",
-  borderStrong: "#d4d4d4",
-  text: "#0f0f12",
-  muted: "#5f6066",
-  lightMuted: "#8a8b91",
+  border: "#e5e5ea",
+  text: "#1a1a1a",
+  muted: "#636366",
+  lightMuted: "#8e8e93",
   danger: "#b91c1c",
-  dangerSoft: "rgba(185,28,28,0.08)",
+  dangerSoft: "#f9eded",
+  dangerLine: "#f2d6d6",
 } as const;
 
 export const FONT =
-  "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
+  "Manrope, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
+export const DISPLAY_FONT =
+  "Archivo, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
+
+// Loaded only by clients that honour web fonts (Apple Mail, iOS); others fall back.
+const WEB_FONTS =
+  "@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;600&family=Manrope:wght@400;500;600&display=swap');";
 
 /* ──────────────────────────────────────────────────────────────
    Email shell
@@ -56,36 +70,40 @@ export function EmailShell({
   appUrl: string;
   children: ReactNode;
 }) {
+  const host = appUrl.replace(/^https?:\/\//, "");
   return (
     <Html lang="it">
-      <Head />
+      <Head>
+        <style>{WEB_FONTS}</style>
+      </Head>
       <Preview>{preview}</Preview>
       <Body style={shellStyles.body}>
         <Container style={shellStyles.container}>
-          {/* Brand bar — dark with white "ACADEMY" wordmark.
-              Width-driven: 38% of container, max 200px. Height auto.
-              Kept small to avoid bitmap upscaling in email clients
-              that rasterize SVGs (e.g. Gmail Web). */}
-          <Section style={shellStyles.brandBar}>
-            <Img
-              src={`${appUrl}/scritta-academy.svg`}
-              alt="Lacertosus Academy"
-              width={200}
-              style={shellStyles.brandLogo}
-            />
+          {/* Wordmark — same pairing as the v27 nav logo (LACERTOSUS grey over ACADEMY ink) */}
+          <Section style={shellStyles.brand}>
+            <Link href={appUrl}>
+              <Img
+                src={`${appUrl}/logo-idle.svg`}
+                alt=""
+                width={93}
+                style={shellStyles.brandTop}
+              />
+              <Img
+                src={`${appUrl}/scritta-academy-dark.svg`}
+                alt="Lacertosus Academy"
+                width={160}
+                style={shellStyles.brandBottom}
+              />
+            </Link>
           </Section>
-          {/* Orange accent strip */}
-          <div style={shellStyles.accentStrip} />
 
-          {/* Body card */}
           <Section style={shellStyles.bodyCard}>{children}</Section>
 
-          {/* Footer */}
           <Section style={shellStyles.footer}>
             <Img
               src={`${appUrl}/logo.svg`}
               alt="Lacertosus Academy"
-              height={42}
+              width={180}
               style={shellStyles.footerLogo}
             />
             <Text style={shellStyles.footerText}>
@@ -100,7 +118,7 @@ export function EmailShell({
             </Text>
             <Text style={shellStyles.footerText}>
               <Link href={appUrl} style={shellStyles.footerLink}>
-                academylacertosus.com
+                {host}
               </Link>
               {" · "}© {new Date().getFullYear()} Lacertosus Academy
             </Text>
@@ -114,53 +132,105 @@ export function EmailShell({
 /* ──────────────────────────────────────────────────────────────
    Building blocks
 ─────────────────────────────────────────────────────────────── */
+type TagTone = "peach" | "ink" | "orange" | "danger";
+
+const TAG_TONES: Record<TagTone, CSSProperties> = {
+  peach: { background: COLORS.peach, color: COLORS.ink },
+  ink: { background: COLORS.ink, color: COLORS.white },
+  orange: { background: COLORS.orange, color: COLORS.ink },
+  danger: { background: COLORS.dangerSoft, color: COLORS.danger },
+};
+
+/** v27 `Tag`: small rounded chip (inline). */
+export function TagChip({
+  children,
+  tone = "peach",
+  dot = false,
+}: {
+  children: ReactNode;
+  tone?: TagTone;
+  dot?: boolean;
+}) {
+  return (
+    <span style={{ ...tagStyle, ...TAG_TONES[tone] }}>
+      {dot && (
+        <span
+          style={{
+            ...dotStyle,
+            background: tone === "danger" ? COLORS.danger : COLORS.orange,
+          }}
+        />
+      )}
+      {children}
+    </span>
+  );
+}
+
+/** Section eyebrow rendered as a v27 Tag. */
 export function MicroLabel({
   children,
-  color = COLORS.orange,
+  tone = "peach",
   style,
 }: {
   children: ReactNode;
-  color?: string;
+  tone?: TagTone;
+  style?: CSSProperties;
+}) {
+  return (
+    <Text style={{ margin: "0 0 14px", ...style }}>
+      <TagChip tone={tone}>{children}</TagChip>
+    </Text>
+  );
+}
+
+/** Small muted field label (sentence case, no tracking). */
+export function FieldLabel({
+  children,
+  style,
+}: {
+  children: ReactNode;
   style?: CSSProperties;
 }) {
   return (
     <Text
       style={{
-        ...microLabelStyle,
-        color,
+        margin: 0,
+        color: COLORS.muted,
+        fontSize: "13px",
+        fontWeight: 500,
+        lineHeight: "1.4",
+        fontFamily: FONT,
         ...style,
       }}
     >
-      — {children}
+      {children}
     </Text>
   );
 }
 
 export function Card({
   children,
-  accent = "orange",
+  tone = "light",
   style,
 }: {
   children: ReactNode;
-  accent?: "orange" | "danger" | "none";
+  tone?: "light" | "canvas" | "danger";
   style?: CSSProperties;
 }) {
-  const topColor =
-    accent === "orange"
-      ? COLORS.orange
-      : accent === "danger"
-        ? COLORS.danger
-        : "transparent";
+  const tones = {
+    light: { background: COLORS.surface, border: `1px solid ${COLORS.border}` },
+    canvas: { background: COLORS.bg, border: `1px solid ${COLORS.bg}` },
+    danger: {
+      background: COLORS.dangerSoft,
+      border: `1px solid ${COLORS.dangerLine}`,
+    },
+  } as const;
   return (
     <Section
       style={{
-        background: COLORS.surface,
-        border: `1px solid ${COLORS.border}`,
-        borderTop:
-          accent === "none"
-            ? `1px solid ${COLORS.border}`
-            : `2px solid ${topColor}`,
-        marginBottom: "16px",
+        ...tones[tone],
+        borderRadius: "18px",
+        marginBottom: "14px",
         ...style,
       }}
     >
@@ -181,31 +251,22 @@ export function MetaRow({
   emphasize?: boolean;
 }) {
   return (
-    <Row style={{ marginBottom: "6px" }}>
+    <Row style={{ marginBottom: "8px" }}>
       <Column style={{ verticalAlign: "baseline" }}>
-        <Text
-          style={{
-            margin: 0,
-            color: COLORS.muted,
-            fontSize: emphasize ? "11px" : "13px",
-            letterSpacing: emphasize ? "3px" : "0",
-            textTransform: emphasize ? "uppercase" : "none",
-            fontWeight: emphasize ? 800 : 500,
-            fontFamily: FONT,
-          }}
-        >
+        <FieldLabel style={{ fontSize: emphasize ? "14px" : "13px" }}>
           {label}
-        </Text>
+        </FieldLabel>
       </Column>
       <Column align="right" style={{ verticalAlign: "baseline" }}>
         <Text
           style={{
             margin: 0,
-            color: emphasize ? COLORS.text : COLORS.text,
-            fontSize: emphasize ? "20px" : "14px",
-            fontWeight: emphasize ? 900 : valueBold ? 700 : 500,
-            fontFamily: FONT,
-            letterSpacing: emphasize ? "-0.02em" : "0",
+            color: COLORS.text,
+            fontSize: emphasize ? "26px" : "14px",
+            fontWeight: emphasize || valueBold ? 600 : 500,
+            letterSpacing: emphasize ? "-0.03em" : "0",
+            lineHeight: emphasize ? "1.1" : "1.4",
+            fontFamily: emphasize ? DISPLAY_FONT : FONT,
           }}
         >
           {value}
@@ -215,6 +276,7 @@ export function MetaRow({
   );
 }
 
+/** Orange pill CTA (v27 `orange`, flattened). */
 export function PrimaryCTA({
   href,
   children,
@@ -223,48 +285,76 @@ export function PrimaryCTA({
   children: ReactNode;
 }) {
   return (
-    <Link href={href} style={primaryCtaStyle}>
+    <Button href={href} style={{ ...pillBase, ...pillOrange }}>
       {children}
-    </Link>
+    </Button>
   );
 }
 
+/** Ink pill CTA (v27 `ink`). */
 export function SecondaryCTA({
   href,
   children,
+  spaced = false,
 }: {
   href: string;
   children: ReactNode;
+  /** Adds a left gap when placed next to another CTA. */
+  spaced?: boolean;
 }) {
   return (
-    <Link href={href} style={secondaryCtaStyle}>
+    <Button
+      href={href}
+      style={{
+        ...pillBase,
+        ...pillInk,
+        marginLeft: spaced ? "8px" : 0,
+      }}
+    >
       {children}
-    </Link>
+    </Button>
+  );
+}
+
+/** Orange highlighter behind a word (v27 `Mark`, flat version). */
+export function Mark({ children }: { children: ReactNode }) {
+  return (
+    <span
+      style={{
+        background: COLORS.orange,
+        color: COLORS.ink,
+        borderRadius: "6px",
+        padding: "0 6px",
+      }}
+    >
+      {children}
+    </span>
   );
 }
 
 export function Heading({
   children,
   size = "lg",
+  muted = false,
   style,
 }: {
   children: ReactNode;
   size?: "lg" | "md" | "sm";
+  muted?: boolean;
   style?: CSSProperties;
 }) {
   const sizes = {
-    lg: { fontSize: "30px", lineHeight: "1.1" },
-    md: { fontSize: "20px", lineHeight: "1.25" },
-    sm: { fontSize: "16px", lineHeight: "1.35" },
+    lg: { fontSize: "34px", lineHeight: "1.08", letterSpacing: "-0.035em" },
+    md: { fontSize: "22px", lineHeight: "1.2", letterSpacing: "-0.025em" },
+    sm: { fontSize: "17px", lineHeight: "1.3", letterSpacing: "-0.015em" },
   } as const;
   return (
     <Text
       style={{
         margin: "0 0 8px",
-        color: COLORS.text,
-        fontWeight: 900,
-        letterSpacing: "-0.02em",
-        fontFamily: FONT,
+        color: muted ? COLORS.muted : COLORS.text,
+        fontWeight: 600,
+        fontFamily: DISPLAY_FONT,
         ...sizes[size],
         ...style,
       }}
@@ -288,7 +378,7 @@ export function BodyText({
       style={{
         margin: "0 0 12px",
         color: muted ? COLORS.muted : COLORS.text,
-        fontSize: "14px",
+        fontSize: "15px",
         lineHeight: "1.6",
         fontFamily: FONT,
         ...style,
@@ -304,6 +394,8 @@ export function Divider() {
     <div
       style={{
         height: "1px",
+        lineHeight: "1px",
+        fontSize: "1px",
         background: COLORS.border,
         margin: "16px 0",
       }}
@@ -318,98 +410,101 @@ const shellStyles = {
   body: {
     backgroundColor: COLORS.bg,
     fontFamily: FONT,
+    color: COLORS.text,
     margin: 0,
     padding: 0,
   } as CSSProperties,
   container: {
     maxWidth: "600px",
     margin: "0 auto",
-    padding: "32px 16px",
+    padding: "28px 12px 36px",
   } as CSSProperties,
-  brandBar: {
-    background: COLORS.dark,
-    padding: "36px 24px",
+  brand: {
+    padding: "6px 0 22px",
     textAlign: "center" as const,
   } as CSSProperties,
-  brandLogo: {
+  brandTop: {
     display: "block",
-    margin: "0 auto",
-    width: "38%",
-    maxWidth: "200px",
+    margin: "0 auto 5px",
+    width: "93px",
     height: "auto",
   } as CSSProperties,
-  accentStrip: {
-    height: "3px",
-    background: `linear-gradient(90deg, ${COLORS.orange} 0%, rgba(240,146,38,0.05) 100%)`,
+  brandBottom: {
+    display: "block",
+    margin: "0 auto",
+    width: "160px",
+    height: "auto",
   } as CSSProperties,
   bodyCard: {
     background: COLORS.surface,
-    padding: "32px 24px",
     border: `1px solid ${COLORS.border}`,
-    borderTop: "none",
+    borderRadius: "24px",
+    padding: "34px 26px 28px",
   } as CSSProperties,
   footer: {
-    background: COLORS.dark,
-    padding: "28px 24px",
+    background: COLORS.ink,
+    borderRadius: "24px",
+    padding: "30px 24px 26px",
     textAlign: "center" as const,
-    marginTop: 0,
+    marginTop: "12px",
   } as CSSProperties,
   footerLogo: {
     display: "block",
-    margin: "0 auto 16px",
-    height: "42px",
-    width: "auto",
+    margin: "0 auto 18px",
+    width: "180px",
     maxWidth: "100%",
-    opacity: 0.85,
+    height: "auto",
   } as CSSProperties,
   footerText: {
     margin: "4px 0",
-    color: "#9ca3af",
-    fontSize: "12px",
+    color: COLORS.inkMuted,
+    fontSize: "13px",
     lineHeight: "1.6",
     fontFamily: FONT,
   } as CSSProperties,
   footerLink: {
     color: COLORS.orange,
     textDecoration: "none",
-    fontWeight: 700,
+    fontWeight: 600,
   } as CSSProperties,
 };
 
-const microLabelStyle: CSSProperties = {
-  margin: "0 0 12px",
-  color: COLORS.orange,
-  fontSize: "11px",
-  fontWeight: 900,
-  letterSpacing: "0.32em",
-  textTransform: "uppercase",
-  fontFamily: FONT,
-};
-
-const primaryCtaStyle: CSSProperties = {
+const tagStyle: CSSProperties = {
   display: "inline-block",
-  background: COLORS.orange,
-  color: COLORS.dark,
-  fontSize: "13px",
-  fontWeight: 900,
-  letterSpacing: "0.18em",
-  textTransform: "uppercase",
-  padding: "14px 26px",
-  textDecoration: "none",
-  fontFamily: FONT,
-};
-
-const secondaryCtaStyle: CSSProperties = {
-  display: "inline-block",
-  background: "transparent",
-  color: COLORS.text,
+  borderRadius: "8px",
+  padding: "6px 12px",
   fontSize: "12px",
-  fontWeight: 700,
-  letterSpacing: "0.18em",
-  textTransform: "uppercase",
-  padding: "12px 22px",
-  textDecoration: "none",
-  border: `1px solid ${COLORS.borderStrong}`,
+  fontWeight: 500,
+  lineHeight: "1.3",
   fontFamily: FONT,
-  marginLeft: "8px",
+};
+
+const dotStyle: CSSProperties = {
+  display: "inline-block",
+  width: "7px",
+  height: "7px",
+  borderRadius: "999px",
+  marginRight: "7px",
+  verticalAlign: "1px",
+};
+
+const pillBase: CSSProperties = {
+  display: "inline-block",
+  borderRadius: "999px",
+  padding: "15px 26px",
+  fontSize: "15px",
+  fontWeight: 500,
+  lineHeight: "1.2",
+  textDecoration: "none",
+  fontFamily: FONT,
+};
+
+const pillOrange: CSSProperties = {
+  background: COLORS.orange,
+  color: COLORS.ink,
+};
+
+const pillInk: CSSProperties = {
+  background: COLORS.ink,
+  color: COLORS.white,
 };

@@ -8,6 +8,7 @@ import {
   MetaRow,
   PrimaryCTA,
   Divider,
+  Mark,
   COLORS,
   FONT,
 } from "./_shared";
@@ -43,9 +44,15 @@ export function DepositReceivedEmail({
     >
       <MicroLabel>Caparra ricevuta</MicroLabel>
       <Heading size="lg">
-        {firstName ? `Grazie ${firstName}.` : "Grazie."}
+        {firstName ? (
+          <>
+            Grazie <Mark>{firstName}.</Mark>
+          </>
+        ) : (
+          "Grazie."
+        )}
       </Heading>
-      <Heading size="md" style={{ color: COLORS.muted, fontWeight: 800 }}>
+      <Heading size="md" muted>
         Il tuo posto in {packName} è bloccato.
       </Heading>
       <BodyText muted style={{ marginTop: "12px" }}>
@@ -54,7 +61,9 @@ export function DepositReceivedEmail({
         dell&apos;importo rimanente.
       </BodyText>
 
-      <Card accent="orange">
+      <div style={{ height: "8px" }} />
+
+      <Card>
         <MicroLabel>Saldo da versare</MicroLabel>
         <MetaRow label="Importo rimanente" value={balanceTotal} emphasize />
         <Divider />
@@ -64,19 +73,22 @@ export function DepositReceivedEmail({
           style={{
             margin: "14px 0 0",
             color: COLORS.muted,
-            fontSize: "13px",
+            fontSize: "14px",
             lineHeight: "1.6",
             fontFamily: FONT,
           }}
         >
           Il tuo sconto di 500€ (codice{" "}
-          <strong style={{ color: COLORS.text }}>{balanceCode}</strong>) è già
-          collegato al tuo account: lo trovi applicato automaticamente quando
-          completi il saldo. Oltre il {deadline} la caparra non è più valida.
+          <strong style={{ color: COLORS.text, fontWeight: 600 }}>
+            {balanceCode}
+          </strong>
+          ) è già collegato al tuo account: lo trovi applicato automaticamente
+          quando completi il saldo. Oltre il {deadline} la caparra non è più
+          valida.
         </Text>
       </Card>
 
-      <div style={{ textAlign: "center", marginTop: "20px" }}>
+      <div style={{ textAlign: "center", marginTop: "22px" }}>
         <PrimaryCTA href={`${appUrl}/account/orders`}>
           Completa il saldo
         </PrimaryCTA>
