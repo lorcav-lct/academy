@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ADMIN_TOGGLEABLE_WORKSHOPS } from "@/lib/constants/workshops";
-import type { MasterclassVisibilityMap } from "@/lib/settings/masterclass-visibility";
-import { Check, RefreshCw } from "lucide-react";
+import Link from "next/link";
+import { RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { buttonClass, Mark } from "@/components/v27/ui";
+import { Mark } from "@/components/v27/ui";
 import {
   AccountHeader,
   BackLink,
@@ -15,14 +14,11 @@ import {
   Switch,
 } from "@/components/v27/panel-ui";
 
-export default function MasterclassVisibilityPage() {
-  const [visibility, setVisibility] = useState<MasterclassVisibilityMap>({});
+export default function MasterclassSalesModePage() {
   const [salesMode, setSalesMode] = useState(false);
   const [salesModeSaving, setSalesModeSaving] = useState(false);
   const [role, setRole] = useState("");
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
 
   async function load() {
@@ -31,11 +27,10 @@ export default function MasterclassVisibilityPage() {
     const res = await fetch("/api/admin/masterclasses", { cache: "no-store" });
     const data = await res.json();
     if (!res.ok) {
-      setError(data.error || "Errore caricamento visibilità");
+      setError(data.error || "Errore caricamento impostazioni");
       setLoading(false);
       return;
     }
-    setVisibility(data.visibility ?? {});
     setSalesMode(data.salesMode ?? false);
     setRole(data.role ?? "");
     setLoading(false);
@@ -44,36 +39,6 @@ export default function MasterclassVisibilityPage() {
   useEffect(() => {
     load();
   }, []);
-
-  function isVisible(slug: string, hiddenByDefault: boolean): boolean {
-    return visibility[slug] ?? !hiddenByDefault;
-  }
-
-  function toggle(slug: string, hiddenByDefault: boolean) {
-    const current = isVisible(slug, hiddenByDefault);
-    setVisibility((prev) => ({ ...prev, [slug]: !current }));
-  }
-
-  async function save() {
-    if (role !== "admin") return;
-    setSaving(true);
-    setError("");
-    const res = await fetch("/api/admin/masterclasses", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ visibility }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setError(data.error || "Errore salvataggio");
-      setSaving(false);
-      return;
-    }
-    setVisibility(data.visibility ?? {});
-    setSaving(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 1800);
-  }
 
   async function toggleSalesMode() {
     if (role !== "admin" || salesModeSaving) return;
@@ -101,13 +66,25 @@ export default function MasterclassVisibilityPage() {
     <div className="grid min-w-0 gap-6 lg:gap-8">
       <BackLink href="/admin/contenuti">Contenuti</BackLink>
       <AccountHeader
-        eyebrow="Visibilità"
+        eyebrow="Masterclass"
         title={
           <>
-            Attivazione <Mark>masterclass.</Mark>
+            Modalità <Mark>sconti.</Mark>
           </>
         }
-        lead="Attiva o nascondi le masterclass sulla piattaforma. Le masterclass disattivate non compaiono nel catalogo né nei selettori pack."
+        lead={
+          <>
+            Cosa è in vendita, prezzi e date delle masterclass si gestiscono
+            per edizione nel{" "}
+            <Link
+              href="/admin/contenuti/catalogo"
+              className="font-medium text-v27-ink underline underline-offset-2"
+            >
+              catalogo per annualità
+            </Link>
+            .
+          </>
+        }
         aside={
           <button onClick={load} className={cn(pillClass("light"), "h-11")}>
             <RefreshCw size={15} strokeWidth={2.25} aria-hidden />
@@ -174,70 +151,6 @@ export default function MasterclassVisibilityPage() {
             />
           </section>
 
-          <section className="overflow-hidden rounded-v27-card bg-v27-surface shadow-v27-ring">
-            <div className="divide-y divide-v27-line">
-              {ADMIN_TOGGLEABLE_WORKSHOPS.map((w) => {
-                const on = isVisible(w.slug, w.hidden ?? false);
-                return (
-                  <div
-                    key={w.slug}
-                    className="flex items-center justify-between gap-4 px-5 py-5 sm:px-6"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-semibold">{w.title}</h3>
-                        <span
-                          className={cn(
-                            "rounded-v27-tag px-2.5 py-1 text-xs font-medium",
-                            on
-                              ? "bg-emerald-50 text-emerald-800"
-                              : "bg-v27-canvas text-v27-muted",
-                          )}
-                        >
-                          {on ? "Visibile" : "Nascosta"}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-sm text-v27-muted">
-                        {w.subtitle}
-                      </p>
-                      <p className="mt-0.5 text-xs text-v27-muted">
-                        {w.trainerLabel} · {w.date}
-                      </p>
-                    </div>
-                    <Switch
-                      checked={on}
-                      onChange={() =>
-                        canEdit && toggle(w.slug, w.hidden ?? false)
-                      }
-                      disabled={!canEdit}
-                      label={on ? `Nascondi ${w.title}` : `Mostra ${w.title}`}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-            <div className="flex justify-end border-t border-v27-line px-5 py-4 sm:px-6">
-              <button
-                onClick={save}
-                disabled={!canEdit || saving}
-                className={buttonClass(
-                  "orange",
-                  "h-11 min-w-[170px] disabled:cursor-not-allowed disabled:opacity-50",
-                )}
-              >
-                {saving ? (
-                  "..."
-                ) : saved ? (
-                  <>
-                    <Check size={16} strokeWidth={2.5} aria-hidden />
-                    Salvato
-                  </>
-                ) : (
-                  "Salva visibilità"
-                )}
-              </button>
-            </div>
-          </section>
         </>
       )}
     </div>

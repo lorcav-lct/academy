@@ -13,6 +13,8 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripe } from "@/lib/stripe/client";
 import { getProductBySlug, DEPOSIT_PRICE_CENTS } from "@/lib/constants/packs";
+import { getCatalog } from "@/lib/catalog/server";
+import { editionOf, productForEdition } from "@/lib/catalog/catalog";
 import { MIN_BALANCE_CENTS } from "@/lib/stripe/balance-discount";
 
 export async function POST(request: NextRequest) {
@@ -39,9 +41,8 @@ export async function POST(request: NextRequest) {
   const admin = createAdminClient();
   const { data: order } = await admin
     .from("orders")
-    .select(
-      "id, pack_id, payment_plan, status, balance_order_id, settled_externally, balance_discount_promotion_code_id",
-    )
+    // "*": `edition` only exists once migration 034 is applied.
+    .select("*")
     .eq("id", orderId)
     .single();
 
@@ -75,7 +76,14 @@ export async function POST(request: NextRequest) {
     }
     value = Math.round(agreedTotalCents);
 
-    const pack = getProductBySlug(order.pack_id);
+    const basePack = getProductBySlug(order.pack_id);
+    const pack = basePack
+      ? productForEdition(
+          await getCatalog(),
+          basePack,
+          editionOf(order.edition),
+        )
+      : null;
     if (!pack) {
       return NextResponse.json(
         { error: "Prodotto non trovato" },

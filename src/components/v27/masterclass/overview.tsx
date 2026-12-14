@@ -16,7 +16,7 @@ export function MasterclassGrid({ offers }: { offers: MasterclassOffer[] }) {
     <>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {next.map((o, i) => (
-          <li key={o.workshop.slug}>
+          <li key={`${o.workshop.slug}-${o.edition}`}>
             <MasterclassCard offer={o} priority={i < 3} />
           </li>
         ))}
@@ -28,15 +28,17 @@ export function MasterclassGrid({ offers }: { offers: MasterclassOffer[] }) {
             <h3 className="font-grotesk text-2xl font-semibold tracking-[-0.02em]">
               Già svolte in questa edizione
             </h3>
-            <p className="text-sm text-v27-muted">
-              Restano selezionabili nei pack PRO ed Elite.
-            </p>
+            {past.some((o) => o.inSalePacks) && (
+              <p className="text-sm text-v27-muted">
+                Restano selezionabili nei pack PRO ed Elite.
+              </p>
+            )}
           </div>
           <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {past.map((o) => (
-              <li key={o.workshop.slug}>
+              <li key={`${o.workshop.slug}-${o.edition}`}>
                 <Link
-                  href={`/masterclass/${o.workshop.slug}`}
+                  href={o.href}
                   className="group flex h-full items-center gap-3 rounded-v27-tile bg-v27-surface p-3 shadow-v27-ring transition hover:shadow-v27-lift"
                 >
                   <span className="relative size-14 flex-none overflow-hidden rounded-xl bg-v27-peach">
@@ -54,7 +56,7 @@ export function MasterclassGrid({ offers }: { offers: MasterclassOffer[] }) {
                       {o.workshop.trainerLabel}
                     </span>
                     <span className="block text-xs text-v27-muted line-through">
-                      {o.workshop.date}
+                      {o.dateLabel}
                     </span>
                   </span>
                 </Link>
@@ -185,7 +187,7 @@ export function InternationalSection({
           }
         >
           {offers.map((o) => (
-            <li key={o.workshop.slug} className="text-v27-ink">
+            <li key={`${o.workshop.slug}-${o.edition}`} className="text-v27-ink">
               <MasterclassCard offer={o} />
             </li>
           ))}

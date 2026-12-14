@@ -18,19 +18,17 @@ import {
   getPackBySlug,
   isDepositEligible,
 } from "@/lib/constants/packs";
+import { getWorkshopBySlug, type Workshop } from "@/lib/constants/workshops";
 import {
-  getDeadlines,
-  isPastDeadline,
-  DEFAULT_DEADLINES,
-  type Deadlines,
-} from "@/lib/settings/deadlines";
-import {
-  getWorkshopBySlug,
-  resolvePublicWorkshops,
-  PUBLIC_STANDARD_WORKSHOPS,
-  type Workshop,
-} from "@/lib/constants/workshops";
-import { getMasterclassVisibility } from "@/lib/settings/masterclass-visibility";
+  editionOf,
+  getEditionSettings,
+  isPast,
+  loadCatalog,
+  packMasterclasses,
+  productForEdition,
+  resolveSaleEdition,
+  type Catalog,
+} from "@/lib/catalog/catalog";
 import { createClient } from "@/lib/supabase/client";
 import { TIER_LABEL } from "@/lib/checkout/theme";
 import { cn } from "@/lib/utils";
@@ -62,7 +60,8 @@ export function CheckoutContent() {
   const packSlug = searchParams.get("pack") || "function";
   const mc1 = searchParams.get("mc1") ?? "";
   const mc2 = searchParams.get("mc2") ?? "";
-  const pack = getPackBySlug(packSlug);
+  const requestedEdition = searchParams.get("edizione") ?? undefined;
+  const basePack = getPackBySlug(packSlug);
 
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -75,10 +74,10 @@ export function CheckoutContent() {
   // True when the logged-in user has an open caparra (deposit paid, balance
   // unpaid): the server auto-applies the -500€ credit, so reflect it here.
   const [depositCredit, setDepositCredit] = useState(false);
-  const [deadlines, setDeadlines] = useState<Deadlines>(DEFAULT_DEADLINES);
-  const [availableWorkshops, setAvailableWorkshops] = useState<Workshop[]>(
-    PUBLIC_STANDARD_WORKSHOPS,
-  );
+  // Edition of that open caparra: settling it always happens on its edition.
+  const [depositEdition, setDepositEdition] = useState<string | null>(null);
+  // Per-edition sale state, prices, deadlines and pack masterclasses.
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
 
   const sentinelRef = useRef<HTMLDivElement>(null);
   const [stickyVisible, setStickyVisible] = useState(false);
@@ -144,20 +143,24 @@ export function CheckoutContent() {
         if (user) {
           const { data: openDeposit } = await supabase
             .from("orders")
-            .select("id")
+            // "*": `edition` only exists once migration 034 is applied.
+            .select("*")
             .eq("user_id", user.id)
             .eq("payment_plan", "deposit")
             .eq("status", "paid")
             .is("balance_order_id", null)
+            .order("created_at", { ascending: false })
             .limit(1)
             .maybeSingle();
-          if (!cancelled) setDepositCredit(Boolean(openDeposit));
+          if (!cancelled) {
+            setDepositCredit(Boolean(openDeposit));
+            setDepositEdition(
+              openDeposit ? editionOf(openDeposit.edition) : null,
+            );
+          }
         }
-        const d = await getDeadlines(supabase);
-        if (!cancelled) setDeadlines(d);
-        const visibility = await getMasterclassVisibility(supabase);
-        if (!cancelled)
-          setAvailableWorkshops(resolvePublicWorkshops(visibility));
+        const c = await loadCatalog(supabase);
+        if (!cancelled) setCatalog(c);
       } catch {
         if (!cancelled) setUserLoading(false);
       }
@@ -178,7 +181,7 @@ export function CheckoutContent() {
     return () => obs.disconnect();
   }, []);
   // ── Pack not found ────────────────────────────────────────────
-  if (!pack) {
+  if (!basePack) {
     return (
       <div data-design="v27" className="text-v27-ink">
         <div className={`${CONTAINER} pb-24 pt-12`}>
@@ -199,6 +202,37 @@ export function CheckoutContent() {
     );
   }
 
+  // ── Edition of this purchase (catalog) ────────────────────────
+  const isBundle = basePack.type === "bundle";
+  const settlesDeposit = isBundle && depositCredit && depositEdition !== null;
+  const edition = settlesDeposit
+    ? depositEdition
+    : catalog
+      ? resolveSaleEdition(catalog, basePack, requestedEdition)
+      : (requestedEdition ?? null);
+  // Not on sale in any (or the requested) edition. Unknown until loaded.
+  const notOnSale = catalog !== null && edition === null;
+  const pack =
+    catalog && edition
+      ? productForEdition(catalog, basePack, edition)
+      : basePack;
+  const settings =
+    catalog && edition ? getEditionSettings(catalog, edition) : null;
+  const availableWorkshops: Workshop[] =
+    catalog && edition ? packMasterclasses(catalog, edition) : [];
+  // Bundle prices of this edition for the tier switcher.
+  const switcherPrices =
+    catalog && edition
+      ? Object.fromEntries(
+          ["start", "pro", "elite"].flatMap((slug) => {
+            const b = getPackBySlug(slug);
+            return b
+              ? [[slug, productForEdition(catalog, b, edition).priceCents]]
+              : [];
+          }),
+        )
+      : undefined;
+
   // ── Resolve masterclass selections (PRO/ELITE only) ───────────
   const masterclassIds = [mc1, mc2].filter(Boolean);
   const requiresMc =
@@ -210,31 +244,39 @@ export function CheckoutContent() {
           .filter((w): w is Workshop => Boolean(w))
       : [];
 
-  const isBundle = pack.type === "bundle";
   const tierLabel = TIER_LABEL[pack.slug] ?? pack.name;
   // priceCents 0 (bundle TBD lato Stripe) oppure nessun Price ID configurato
   // (es. Masterclass International prima del setup Stripe) → non acquistabile.
+  // Not on sale in the catalog → same treatment.
   const unavailable =
+    notOnSale ||
     pack.priceCents === 0 ||
     (!pack.stripePriceId.test && !pack.stripePriceId.live);
 
   // ── Deadline-driven availability (bundles only; masterclasses unrestricted) ─
-  const depositOpen = !isPastDeadline(deadlines.depositPurchase);
+  const depositOpen =
+    !!settings && settings.depositEnabled && !isPast(settings.depositPurchase);
   // A fresh pack purchase is closed past the pack deadline; settling an open
   // caparra (depositCredit) is allowed within its own balance window.
   const packClosed =
-    isBundle && !depositCredit && isPastDeadline(deadlines.packPurchase);
+    isBundle && !depositCredit && !!settings && isPast(settings.packPurchase);
 
   // ── Build URL for post-auth return ────────────────────────────
+  function baseParams(slug: string) {
+    const params = new URLSearchParams({ pack: slug });
+    if (requestedEdition) params.set("edizione", requestedEdition);
+    return params;
+  }
+
   function buildCheckoutUrl() {
-    const params = new URLSearchParams({ pack: packSlug });
+    const params = baseParams(packSlug);
     if (mc1) params.set("mc1", mc1);
     if (mc2) params.set("mc2", mc2);
     return `/checkout?${params.toString()}`;
   }
 
   async function handleCheckout() {
-    if (!pack || unavailable || packClosed) return;
+    if (!catalog || !edition || unavailable || packClosed) return;
     setLoading(true);
     setError(null);
 
@@ -256,6 +298,7 @@ export function CheckoutContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           packId: pack.slug,
+          edition,
           workshopIds: [],
           masterclassIds,
           promotionCodeId: promo?.id ?? null,
@@ -282,7 +325,7 @@ export function CheckoutContent() {
 
   function handleSelectorConfirm(slugs: string[]) {
     setEditorOpen(false);
-    const params = new URLSearchParams({ pack: packSlug });
+    const params = baseParams(packSlug);
     if (slugs[0]) params.set("mc1", slugs[0]);
     if (slugs[1]) params.set("mc2", slugs[1]);
     router.replace(`/checkout?${params.toString()}`, { scroll: false });
@@ -291,7 +334,7 @@ export function CheckoutContent() {
   function handleSwitchPack(newSlug: string) {
     if (newSlug === packSlug) return;
     const newPack = getPackBySlug(newSlug);
-    const params = new URLSearchParams({ pack: newSlug });
+    const params = baseParams(newSlug);
     // Preserve masterclass selections only if the new pack still requires them
     const newRequiresMc =
       newPack?.type === "bundle" &&
@@ -424,6 +467,7 @@ export function CheckoutContent() {
                     <div className="pt-5">
                       <PackSwitcher
                         currentSlug={packSlug}
+                        prices={switcherPrices}
                         onSwitch={handleSwitchPack}
                         onClose={() => setSwitcherOpen(false)}
                       />
@@ -594,7 +638,7 @@ export function CheckoutContent() {
               depositCredit={depositCredit}
               depositOpen={depositOpen}
               packClosed={packClosed}
-              balanceDeadline={deadlines.depositBalance}
+              balanceDeadline={settings?.depositBalance ?? ""}
             />
           </aside>
         </div>

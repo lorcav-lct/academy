@@ -13,6 +13,7 @@ export const dynamicParams = false;
 
 interface PageProps {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ edizione?: string }>;
 }
 
 export function generateStaticParams() {
@@ -33,11 +34,14 @@ export async function generateMetadata({
   };
 }
 
-export default async function PackDetailPage({ params }: PageProps) {
+export default async function PackDetailPage({
+  params,
+  searchParams,
+}: PageProps) {
   const { slug } = await params;
   const pack = getBundles().find((b) => b.slug === slug);
   if (!pack || !PACK_DETAIL[slug]) notFound();
-  const offer = await loadPackOffer();
+  const offer = await loadPackOffer((await searchParams).edizione);
 
   return (
     <div data-design="v27" className="text-v27-ink">

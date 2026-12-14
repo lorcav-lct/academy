@@ -15,12 +15,22 @@ import { MasterclassCard, teachersOf } from "./card";
 import { interestHref } from "./content";
 import { ContentSections, FacultySection } from "./sections";
 
+export interface EditionLink {
+  edition: string;
+  label: string;
+  dateLabel: string;
+  href: string;
+}
+
 export function MasterclassDetail({
   offer,
   others,
+  editions = [],
 }: {
   offer: MasterclassOffer;
   others: MasterclassOffer[];
+  /** Other editions of the same masterclass (shown when there is more than one). */
+  editions?: EditionLink[];
 }) {
   const w = offer.workshop;
   const c = getMasterclassContent(w);
@@ -61,6 +71,30 @@ export function MasterclassDetail({
         aside={<BuyCard offer={offer} />}
       />
 
+      {editions.length > 1 && (
+        <nav
+          aria-label="Edizioni"
+          className="mt-6 flex flex-wrap items-center gap-2"
+        >
+          <span className="text-sm font-medium text-v27-muted">Edizioni:</span>
+          {editions.map((e) => (
+            <Link
+              key={e.edition}
+              href={e.href}
+              aria-current={e.edition === offer.edition ? "page" : undefined}
+              className={
+                e.edition === offer.edition
+                  ? "inline-flex h-10 items-center gap-2 rounded-full bg-v27-ink px-4 text-sm font-medium text-white"
+                  : "inline-flex h-10 items-center gap-2 rounded-full bg-v27-surface px-4 text-sm font-medium shadow-v27-ring transition-colors hover:bg-v27-peach"
+              }
+            >
+              {e.label}
+              <span className="opacity-70">· {e.dateLabel}</span>
+            </Link>
+          ))}
+        </nav>
+      )}
+
       <FacultySection c={c} teachers={teachers} />
       <ContentSections c={c} />
 
@@ -71,6 +105,7 @@ export function MasterclassDetail({
         {offer.buyable && offer.product ? (
           <PackBuyButton
             packSlug={offer.product.slug}
+            edition={offer.edition}
             label="Acquista ora"
             closed={false}
           />
@@ -92,7 +127,7 @@ export function MasterclassDetail({
           </Reveal>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {others.slice(0, 3).map((o) => (
-              <li key={o.workshop.slug}>
+              <li key={`${o.workshop.slug}-${o.edition}`}>
                 <MasterclassCard offer={o} />
               </li>
             ))}

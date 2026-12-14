@@ -52,7 +52,7 @@ function PaymentPlanToggle({
     {
       id: "deposit",
       title: "Solo caparra · 500€",
-      sub: `Saldo ${formatEur(balanceCents)} entro il ${formatDeadline(balanceDeadline)}`,
+      sub: `Saldo ${formatEur(balanceCents)}${until(balanceDeadline)}`,
     },
   ];
   return (
@@ -239,6 +239,10 @@ function Line({
 }
 
 /** Right-column order card: lines, plan, discounts, total, CTA, trust. */
+/** " entro il 7 agosto 2027", or "" when the edition has no balance deadline. */
+const until = (deadline: string) =>
+  deadline ? ` entro il ${formatDeadline(deadline)}` : "";
+
 export function OrderSummary({
   pack,
   selectedMc,
@@ -314,7 +318,7 @@ export function OrderSummary({
       ? {
           Icon: RotateCcw,
           title: "Caparra non rimborsabile",
-          desc: `Saldo entro il ${formatDeadline(balanceDeadline)} per attivare l'iscrizione`,
+          desc: `Saldo${until(balanceDeadline)} per attivare l'iscrizione`,
         }
       : {
           Icon: RotateCcw,
@@ -407,7 +411,7 @@ export function OrderSummary({
               tone="orange"
             />
             <Line
-              label={`Saldo entro il ${formatDeadline(balanceDeadline)}`}
+              label={`Saldo${until(balanceDeadline) || " da versare"}`}
               value={formatEur(depositBalanceCents)}
               tone="muted"
             />

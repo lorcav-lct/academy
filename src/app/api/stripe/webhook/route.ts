@@ -10,7 +10,12 @@ import {
   deactivateDepositPromotionCode,
 } from "@/lib/stripe/deposit";
 import { fulfillOrder } from "@/lib/orders/fulfill";
-import { getDeadlines } from "@/lib/settings/deadlines";
+import { getCatalog } from "@/lib/catalog/server";
+import {
+  editionOf,
+  getEditionSettings,
+  productForEdition,
+} from "@/lib/catalog/catalog";
 import { sendMetaEvent } from "@/lib/meta/conversion";
 import React from "react";
 
@@ -211,7 +216,12 @@ export async function POST(request: NextRequest) {
     if (order.payment_plan === "deposit") {
       if (!wasAlreadyPaid) {
         const depositPackSlug = order.pack_id || "";
-        const pack = PRODUCTS.find((p) => p.slug === depositPackSlug);
+        const catalog = await getCatalog();
+        const edition = editionOf(order.edition);
+        const basePack = PRODUCTS.find((p) => p.slug === depositPackSlug);
+        const pack = basePack
+          ? productForEdition(catalog, basePack, edition)
+          : undefined;
         const balanceCents = Math.max(
           0,
           (pack?.priceCents ?? 0) - DEPOSIT_PRICE_CENTS,
@@ -234,7 +244,7 @@ export async function POST(request: NextRequest) {
             order.billing_email || session.customer_details?.email;
           if (customerEmail) {
             const appUrl = EMAIL_APP_URL;
-            const { depositBalance } = await getDeadlines(supabase);
+            const { depositBalance } = getEditionSettings(catalog, edition);
             await sendEmail({
               to: customerEmail,
               subject: `Caparra ricevuta — ${pack?.name ?? "Pack"}`,
@@ -250,7 +260,7 @@ export async function POST(request: NextRequest) {
                   style: "currency",
                   currency: "EUR",
                 }).format(balanceCents / 100),
-                balanceDeadline: depositBalance,
+                balanceDeadline: depositBalance ?? "",
                 appUrl,
               }),
             }).catch(console.error);

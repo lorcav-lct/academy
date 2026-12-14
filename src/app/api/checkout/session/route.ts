@@ -13,12 +13,22 @@ import {
   resolveStripePriceId,
   resolveDepositPriceId,
   isDepositEligible,
+  getMasterclassProducts,
   DEPOSIT_PRICE_CENTS,
 } from "@/lib/constants/packs";
 import { getMetaClientContext, sendMetaEvent } from "@/lib/meta/conversion";
-import { resolvePublicWorkshops } from "@/lib/constants/workshops";
-import { getDeadlines, isPastDeadline } from "@/lib/settings/deadlines";
-import { getMasterclassVisibility } from "@/lib/settings/masterclass-visibility";
+import { getCatalog } from "@/lib/catalog/server";
+import {
+  editionColumn,
+  editionOf,
+  getEditionSettings,
+  isCatalogManaged,
+  isPast,
+  packMasterclasses,
+  priceOverride,
+  productForEdition,
+  resolveSaleEdition,
+} from "@/lib/catalog/catalog";
 
 function normalizeSlugList(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -51,20 +61,52 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Pack non valido" }, { status: 400 });
     }
 
-    const product = getProductBySlug(packId);
-    if (!product) {
+    const baseProduct = getProductBySlug(packId);
+    if (!baseProduct) {
       return NextResponse.json(
         { error: "Prodotto non valido" },
         { status: 400 },
       );
     }
 
-    if (isDeposit && !isDepositEligible(product)) {
+    if (isDeposit && !isDepositEligible(baseProduct)) {
       return NextResponse.json(
         { error: "La caparra è disponibile solo sui pack" },
         { status: 400 },
       );
     }
+
+    const catalog = await getCatalog();
+
+    // An open caparra (paid, balance not settled) turns a full bundle purchase
+    // into its settlement: it always belongs to the deposit's edition and is
+    // allowed even if that edition is no longer on sale.
+    const { data: openDepositGate } =
+      baseProduct.type === "bundle" && !isDeposit
+        ? await supabase
+            .from("orders")
+            // "*": `edition` only exists once migration 034 is applied.
+            .select("*")
+            .eq("user_id", user.id)
+            .eq("payment_plan", "deposit")
+            .eq("status", "paid")
+            .is("balance_order_id", null)
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle()
+        : { data: null };
+    const isSettlement = Boolean(openDepositGate);
+
+    const edition = isSettlement
+      ? editionOf(openDepositGate?.edition)
+      : resolveSaleEdition(catalog, baseProduct, body.edition);
+    if (!edition) {
+      return NextResponse.json(
+        { error: "Questo prodotto non è al momento in vendita" },
+        { status: 403 },
+      );
+    }
+    const product = productForEdition(catalog, baseProduct, edition);
 
     const priceId = isDeposit
       ? resolveDepositPriceId()
@@ -76,13 +118,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // ── Deadline gating ───────────────────────────────────────────────────
-    // Masterclasses (type=workshop) have no deadline. Bundles are bound by the
-    // configurable pack/caparra dates; settling an existing caparra is bound by
-    // the balance deadline instead of the pack one.
-    const deadlines = await getDeadlines(createAdminClient());
+    // ── Deadline gating (per edition) ─────────────────────────────────────
+    // Masterclasses have no deadline. Bundles are bound by the edition's
+    // pack/caparra dates; settling an existing caparra is bound by the balance
+    // deadline instead of the pack one.
+    const settings = getEditionSettings(catalog, edition);
 
-    if (isDeposit && isPastDeadline(deadlines.depositPurchase)) {
+    if (isDeposit && (!settings.depositEnabled || isPast(settings.depositPurchase))) {
       return NextResponse.json(
         {
           error:
@@ -93,25 +135,14 @@ export async function POST(request: NextRequest) {
     }
 
     if (product.type === "bundle") {
-      const { data: openDepositGate } = await supabase
-        .from("orders")
-        .select("id")
-        .eq("user_id", user.id)
-        .eq("payment_plan", "deposit")
-        .eq("status", "paid")
-        .is("balance_order_id", null)
-        .limit(1)
-        .maybeSingle();
-      const isSettlement = !isDeposit && Boolean(openDepositGate);
-
       if (isSettlement) {
-        if (isPastDeadline(deadlines.depositBalance)) {
+        if (isPast(settings.depositBalance)) {
           return NextResponse.json(
             { error: "Il termine per saldare la caparra è scaduto" },
             { status: 403 },
           );
         }
-      } else if (isPastDeadline(deadlines.packPurchase)) {
+      } else if (isPast(settings.packPurchase)) {
         return NextResponse.json(
           { error: "Le iscrizioni ai pack sono chiuse" },
           { status: 403 },
@@ -124,9 +155,13 @@ export async function POST(request: NextRequest) {
     const selectedAddonSlugs = Array.from(
       new Set([...legacyWorkshopIds, ...selectedMasterclassIds]),
     );
-    const visibility = await getMasterclassVisibility(createAdminClient());
+    // A settlement keeps the selection made with the caparra, validated then.
     const workshopSlugs = new Set(
-      resolvePublicWorkshops(visibility).map((w) => w.slug),
+      isSettlement
+        ? getMasterclassProducts()
+            .filter((p) => !p.international && isCatalogManaged(p))
+            .map((p) => p.slug)
+        : packMasterclasses(catalog, edition).map((w) => w.slug),
     );
     const requiredMasterclasses =
       product.type === "bundle" ? (product.masterclassSelectionCount ?? 0) : 0;
@@ -170,6 +205,7 @@ export async function POST(request: NextRequest) {
         amount_cents: 0, // Will be updated by Stripe webhook
         billing_email: user.email,
         is_test: process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_") ?? false,
+        ...editionColumn(catalog, edition),
       })
       .select()
       .single();
@@ -279,6 +315,8 @@ export async function POST(request: NextRequest) {
         : undefined;
     const session = await createCheckoutSession({
       priceId,
+      unitAmountCents: priceOverride(catalog, edition, product.slug),
+      edition,
       customerEmail: user.email!,
       orderId: order.id,
       packId,

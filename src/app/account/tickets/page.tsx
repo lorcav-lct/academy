@@ -27,10 +27,13 @@ import {
   StatusTag,
 } from "@/components/v27/panel-ui";
 
+import { editionLabel } from "@/lib/catalog/catalog";
 interface Ticket {
   id: string;
   is_used: boolean;
   course_id: string | null;
+  /** Absent until migration 034 is applied (= edition 01). */
+  edition?: string | null;
   orders: { status: string } | null;
 }
 
@@ -60,7 +63,8 @@ export default function TicketsPage() {
 
       const { data } = await supabase
         .from("tickets")
-        .select("id, is_used, course_id, orders(status)")
+        // "*": `edition` only exists once migration 034 is applied.
+        .select("*, orders(status)")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false });
 
@@ -210,6 +214,8 @@ export default function TicketsPage() {
                       <div className="min-w-0">
                         <p className="text-xs font-medium text-v27-orange-ink">
                           Lacertosus Academy
+                          {ticket.edition !== undefined &&
+                            ` · Edizione ${editionLabel(ticket.edition)}`}
                         </p>
                         <h2 className="mt-1 font-grotesk text-xl font-semibold tracking-[-0.01em]">
                           {getCourseLabel(ticket.course_id)}

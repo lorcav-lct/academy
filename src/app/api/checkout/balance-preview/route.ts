@@ -10,6 +10,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getProductBySlug } from "@/lib/constants/packs";
+import { getCatalog } from "@/lib/catalog/server";
+import { editionOf, productForEdition } from "@/lib/catalog/catalog";
 import {
   BalanceDiscountError,
   resolveBalanceDiscount,
@@ -32,9 +34,8 @@ export async function POST(request: NextRequest) {
 
     const { data: deposit } = await supabase
       .from("orders")
-      .select(
-        "id, pack_id, status, payment_plan, balance_order_id, settled_externally, is_test, agreed_total_cents, commercial_promo_code, balance_discount_cents, balance_discount_promotion_code_id",
-      )
+      // "*": `edition` only exists once migration 034 is applied.
+      .select("*")
       .eq("id", orderId)
       .eq("user_id", user.id)
       .single();
@@ -52,13 +53,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const pack = getProductBySlug(deposit.pack_id);
-    if (!pack) {
+    const basePack = getProductBySlug(deposit.pack_id);
+    if (!basePack) {
       return NextResponse.json(
         { error: "Prodotto non trovato" },
         { status: 404 },
       );
     }
+
+    // The balance is computed on the list price of the deposit's edition.
+    const pack = productForEdition(
+      await getCatalog(),
+      basePack,
+      editionOf(deposit.edition),
+    );
 
     const discount = await resolveBalanceDiscount({
       deposit,

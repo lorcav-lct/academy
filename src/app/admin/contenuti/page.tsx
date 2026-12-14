@@ -32,15 +32,15 @@ const CONTENT_SECTIONS = [
     Icon: QrCode,
   },
   {
-    href: "/admin/contenuti/scadenze",
-    label: "Scadenze Pack & Caparra",
-    desc: "Imposta fino a quando si può acquistare un pack, comprarlo con caparra e saldare. Le modalità di pagamento si adattano da sole.",
+    href: "/admin/contenuti/catalogo",
+    label: "Catalogo per annualità",
+    desc: "Per ogni edizione: pack, FIPE e masterclass in vendita o no, prezzi, date, masterclass incluse nei pack, scadenze e caparra.",
     Icon: CalendarClock,
   },
   {
     href: "/admin/contenuti/masterclass",
-    label: "Visibilità Masterclass",
-    desc: "Attiva o nascondi singole masterclass dal catalogo e dai selettori pack, senza toccare il codice.",
+    label: "Modalità Sconti Masterclass",
+    desc: "Attiva la fascia promo con prezzo scontato e countdown sulla pagina /masterclass.",
     Icon: Eye,
   },
 ];

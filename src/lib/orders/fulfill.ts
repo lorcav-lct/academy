@@ -13,6 +13,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { encryptPayload } from "@/lib/qr/encrypt";
 import { generateQRCodeBuffer } from "@/lib/qr/generate";
 import { PRODUCTS } from "@/lib/constants/packs";
+import { editionLabel, editionOf } from "@/lib/catalog/catalog";
 import { sendEmail } from "@/lib/email/client";
 import { OrderConfirmationEmail } from "@/lib/email/templates/order-confirmation";
 import React from "react";
@@ -29,6 +30,8 @@ export interface FulfillableOrder {
   billing_name: string | null;
   billing_email: string | null;
   selected_workshop_ids?: unknown;
+  /** Cohort (migration 034). Absent on rows read before it was applied. */
+  edition?: string | null;
   profiles?: { full_name?: string | null; email?: string | null } | null;
 }
 
@@ -125,6 +128,9 @@ export async function fulfillOrder(
       course_id: slug,
       qr_payload: encrypted,
       qr_image_url: publicUrl,
+      // Tickets belong to the order's edition. Only written when the order row
+      // has the column (i.e. migration 034 is applied).
+      ...(order.edition !== undefined ? { edition: editionOf(order.edition) } : {}),
     });
     createdCount += 1;
   }
@@ -152,6 +158,11 @@ export async function fulfillOrder(
           orderId: order.id,
           ticketCount: slugsToTicket.length,
           appUrl: EMAIL_APP_URL,
+          // Pre-034 rows (no column): template default = current edition.
+          editionLabel:
+            order.edition !== undefined
+              ? editionLabel(order.edition)
+              : undefined,
         }),
       }).catch(console.error);
     }

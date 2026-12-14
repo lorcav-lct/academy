@@ -10,7 +10,8 @@ import {
   Ticket,
 } from "lucide-react";
 import {
-  accessibleEventSlugs,
+  accessibleEventKeys,
+  eventKey,
   runningCohort,
   eventStatus,
   getCalendar,
@@ -20,6 +21,7 @@ import {
 } from "@/lib/constants/calendar";
 import { COHORTS } from "@/lib/constants/edition";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getCatalog } from "@/lib/catalog/server";
 import { cn } from "@/lib/utils";
 import {
   buttonClass,
@@ -54,20 +56,21 @@ const TYPES: { key: CalendarEventType | "tutto"; label: string }[] = [
 type Search = { edizione?: string; tipo?: string; vista?: string };
 type Props = { searchParams: Promise<Search> };
 
-const defaultCohort = runningCohort;
+type TicketRef = { course_id: string | null; edition?: string | null };
 
-async function userProductSlugs(): Promise<string[] | null> {
+async function userTickets(): Promise<TicketRef[] | null> {
   try {
     const supabase = await createServerSupabaseClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) return null;
+    // "*": `edition` only exists once migration 034 is applied.
     const { data } = await supabase
       .from("tickets")
-      .select("course_id")
+      .select("*")
       .eq("user_id", user.id);
-    return (data ?? []).map((t) => t.course_id).filter(Boolean) as string[];
+    return (data ?? []) as TicketRef[];
   } catch {
     return null;
   }
@@ -76,26 +79,28 @@ async function userProductSlugs(): Promise<string[] | null> {
 export default async function CalendarPage({ searchParams }: Props) {
   const sp = await searchParams;
   const today = todayInRome();
-  const cohort =
-    COHORTS.find((c) => c.number === sp.edizione) ?? defaultCohort(today);
+  const catalog = await getCatalog();
+  const running = runningCohort(today, catalog);
+  const cohort = COHORTS.find((c) => c.number === sp.edizione) ?? running;
   const type = TYPES.some((t) => t.key === sp.tipo) ? sp.tipo! : "tutto";
 
-  const products = await userProductSlugs();
-  const loggedIn = products !== null;
-  const mine = accessibleEventSlugs(products ?? []);
+  const tickets = await userTickets();
+  const loggedIn = tickets !== null;
+  const mine = accessibleEventKeys(tickets ?? []);
   const onlyMine = loggedIn && sp.vista === "miei";
 
-  const all = getCalendar(cohort.number);
+  const all = getCalendar(cohort.number, catalog);
   const events = all.filter(
     (e) =>
-      (type === "tutto" || e.type === type) && (!onlyMine || mine.has(e.slug)),
+      (type === "tutto" || e.type === type) && (!onlyMine || mine.has(eventKey(e))),
   );
   const upcoming = events.filter((e) => eventStatus(e, today) !== "past");
   const path = all.filter((e) => e.type !== "masterclass");
   const done = path.filter((e) => eventStatus(e, today) === "past").length;
   const provisional = all.some((e) => e.provisional);
   const tbd =
-    type === "tutto" || type === "masterclass" ? undatedMasterclasses() : [];
+    type === "tutto" || type === "masterclass" ? undatedMasterclasses(cohort.number, catalog)
+      : [];
 
   const host = (await headers()).get("host") ?? "academy.lacertosus.com";
   const feedPath = `/calendario/ics?edizione=${cohort.number}`;
@@ -110,7 +115,7 @@ export default async function CalendarPage({ searchParams }: Props) {
       vista: onlyMine ? "miei" : undefined,
       ...patch,
     };
-    if (next.edizione !== defaultCohort(today).number)
+    if (next.edizione !== running.number)
       q.set("edizione", next.edizione!);
     if (next.tipo && next.tipo !== "tutto") q.set("tipo", next.tipo);
     if (next.vista) q.set("vista", next.vista);

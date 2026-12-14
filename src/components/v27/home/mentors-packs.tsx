@@ -1,6 +1,13 @@
 import Image from "next/image";
 import { ArrowRight, Check } from "lucide-react";
 import { getBundles } from "@/lib/constants/packs";
+import { EDITION } from "@/lib/constants/edition";
+import { getCatalog } from "@/lib/catalog/server";
+import {
+  bundleSaleEditions,
+  getOffer,
+  productForEdition,
+} from "@/lib/catalog/catalog";
 import { getOrderedTeachers, TEACHERS } from "@/lib/constants/teachers";
 import { cn } from "@/lib/utils";
 import { ButtonLink, buttonClass, ICON, Mark, SectionHead, Tag } from "../ui";
@@ -65,8 +72,13 @@ export function Mentors() {
   );
 }
 
-export function Packs() {
-  const bundles = getBundles();
+export async function Packs() {
+  // Prices and listing of the edition whose packs are on sale.
+  const catalog = await getCatalog();
+  const edition = bundleSaleEditions(catalog).at(-1) ?? EDITION.number;
+  const bundles = getBundles()
+    .filter((b) => getOffer(catalog, edition, b.slug)?.listed ?? true)
+    .map((b) => productForEdition(catalog, b, edition));
 
   return (
     <section

@@ -3,6 +3,12 @@ import { getStripe } from "./client";
 
 interface CreateCheckoutParams {
   priceId: string;
+  /** Edition price when it differs from `priceId`'s amount: the line item is
+   *  then built inline (`price_data`) on the SAME Stripe product, so coupons
+   *  restricted to that product keep applying. */
+  unitAmountCents?: number | null;
+  /** Cohort the purchase belongs to (stored in metadata for traceability). */
+  edition?: string;
   customerEmail: string;
   orderId: string;
   packId: string;
@@ -39,18 +45,40 @@ function clampMeta(value: string | undefined, max = 480): string {
   return value.length > max ? value.slice(0, max) : value;
 }
 
+async function buildLineItem(
+  priceId: string,
+  unitAmountCents: number | null | undefined,
+): Promise<Stripe.Checkout.SessionCreateParams.LineItem> {
+  if (!unitAmountCents) return { price: priceId, quantity: 1 };
+  const base = await getStripe().prices.retrieve(priceId);
+  if (base.unit_amount === unitAmountCents) {
+    return { price: priceId, quantity: 1 };
+  }
+  const product =
+    typeof base.product === "string" ? base.product : base.product.id;
+  return {
+    price_data: {
+      currency: base.currency,
+      product,
+      unit_amount: unitAmountCents,
+      // Same VAT treatment as the list price (IVA inclusa).
+      tax_behavior: base.tax_behavior ?? "inclusive",
+    },
+    quantity: 1,
+  };
+}
+
 export async function createCheckoutSession(params: CreateCheckoutParams) {
   const isDeposit = params.paymentPlan === "deposit";
+  const lineItem = await buildLineItem(
+    params.priceId,
+    isDeposit ? null : params.unitAmountCents,
+  );
 
   const sessionParams: Stripe.Checkout.SessionCreateParams = {
     mode: "payment",
     customer_email: params.customerEmail,
-    line_items: [
-      {
-        price: params.priceId,
-        quantity: 1,
-      },
-    ],
+    line_items: [lineItem],
     automatic_tax: { enabled: true },
     tax_id_collection: { enabled: true },
     locale: "it",
@@ -64,6 +92,7 @@ export async function createCheckoutSession(params: CreateCheckoutParams) {
       deposit_pack_id: isDeposit ? params.packId : "",
       payment_plan: isDeposit ? "deposit" : "full",
       deposit_order_id: params.depositOrderId ?? "",
+      edition: params.edition ?? "",
       // A deposit session carries NO ticketable slugs: this makes it impossible
       // for the webhook to ever issue tickets for a caparra, regardless of the
       // payment_plan gate. The masterclass selection is persisted on the deposit

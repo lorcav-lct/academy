@@ -8,11 +8,15 @@ import {
   getMasterclassProducts,
 } from "@/lib/constants/packs";
 import { ChevronDown, Search, User, Users } from "lucide-react";
+import { COHORTS } from "@/lib/constants/edition";
+import { runningCohort, todayInRome } from "@/lib/constants/calendar";
+import { editionOf } from "@/lib/catalog/catalog";
 import { cn } from "@/lib/utils";
 import { Mark } from "@/components/v27/ui";
 import {
   AccountHeader,
   Banner,
+  ChipButton,
   inputClass,
   LoadingState,
   pillClass,
@@ -59,6 +63,8 @@ interface ProfileRef {
 interface TicketRow {
   user_id: string;
   course_id: string;
+  /** Absent until migration 034 is applied (= edition 01). */
+  edition?: string | null;
   is_used: boolean;
   created_at: string;
   orders: { is_test: boolean } | null;
@@ -66,6 +72,7 @@ interface TicketRow {
 }
 interface DepositRow {
   user_id: string;
+  edition?: string | null;
   pack_id: string | null;
   selected_workshop_ids: unknown;
   is_test: boolean;
@@ -103,6 +110,10 @@ export default function AdminClassiPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [showTest, setShowTest] = useState(false);
+  // Classes are per edition: the same pack/masterclass in two years = two classes.
+  const [edition, setEdition] = useState(
+    () => runningCohort(todayInRome()).number,
+  );
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
@@ -116,13 +127,12 @@ export default function AdminClassiPage() {
         supabase.from("tickets").select(
           // tickets has two FKs to profiles (user_id, scanned_by): the embed
           // must name the relationship or PostgREST fails with PGRST201.
-          "user_id, course_id, is_used, created_at, orders(is_test), profiles!tickets_user_id_fkey(full_name, email, phone, fiscal_code)",
+          // "*": `edition` only exists once migration 034 is applied.
+          "*, orders(is_test), profiles!tickets_user_id_fkey(full_name, email, phone, fiscal_code)",
         ),
         supabase
           .from("orders")
-          .select(
-            "user_id, pack_id, selected_workshop_ids, is_test, created_at, balance_order_id, settled_externally, profiles(full_name, email, phone, fiscal_code)",
-          )
+          .select("*, profiles(full_name, email, phone, fiscal_code)")
           .eq("payment_plan", "deposit")
           .eq("status", "paid"),
       ]);
@@ -165,6 +175,7 @@ export default function AdminClassiPage() {
 
     for (const t of tickets) {
       if (!showTest && t.orders?.is_test) continue;
+      if (editionOf(t.edition) !== edition) continue;
       const slug = t.course_id;
       if (TIER_SLUGS.includes(slug)) {
         add(
@@ -191,6 +202,7 @@ export default function AdminClassiPage() {
 
     for (const d of deposits) {
       if (!showTest && d.is_test) continue;
+      if (editionOf(d.edition) !== edition) continue;
       if (d.balance_order_id || d.settled_externally) continue; // already ticketed
       if (d.pack_id && TIER_SLUGS.includes(d.pack_id)) {
         add(
@@ -226,7 +238,7 @@ export default function AdminClassiPage() {
       out[key].sort((a, b) => a.name.localeCompare(b.name, "it"));
     }
     return out;
-  }, [tickets, deposits, showTest]);
+  }, [tickets, deposits, showTest, edition]);
 
   const q = search.trim().toLowerCase();
   const filterMembers = (members: Member[]) =>
@@ -263,6 +275,7 @@ export default function AdminClassiPage() {
         title={<Mark>Classi.</Mark>}
         lead={
           <>
+            Edizione {COHORTS.find((c) => c.number === edition)?.label} ·{" "}
             {CLASS_DEFS.length} classi · {totalMembers} iscritti{" "}
             {showTest ? "(test inclusi)" : "live"}
           </>
@@ -286,6 +299,18 @@ export default function AdminClassiPage() {
           </button>
         }
       />
+
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Edizione">
+        {COHORTS.map((c) => (
+          <ChipButton
+            key={c.number}
+            active={c.number === edition}
+            onClick={() => setEdition(c.number)}
+          >
+            {c.label}
+          </ChipButton>
+        ))}
+      </div>
 
       <div className="relative">
         <Search

@@ -7,8 +7,17 @@ import {
   resolveStripePriceId,
   resolveDepositPriceId,
 } from "@/lib/constants/packs";
-import { resolvePublicWorkshops } from "@/lib/constants/workshops";
-import { getMasterclassVisibility } from "@/lib/settings/masterclass-visibility";
+import { getCatalog } from "@/lib/catalog/server";
+import {
+  editionColumn,
+  editionOf,
+  isCatalogManaged,
+  packMasterclasses,
+  priceOverride,
+  productForEdition,
+  resolveSaleEdition,
+  saleEditions,
+} from "@/lib/catalog/catalog";
 
 function normalizeSlugList(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -40,9 +49,8 @@ export async function POST(request: NextRequest) {
     // Fetch the pending order (must belong to this user)
     const { data: order } = await supabase
       .from("orders")
-      .select(
-        "id, pack_id, status, user_id, selected_workshop_ids, payment_plan",
-      )
+      // "*": `edition` only exists once migration 034 is applied.
+      .select("*")
       .eq("id", orderId)
       .eq("user_id", user.id)
       .single();
@@ -53,6 +61,30 @@ export async function POST(request: NextRequest) {
         { status: 404 },
       );
     }
+
+    // Look up pack from constants, priced for the order's edition
+    const baseProduct = getProductBySlug(order.pack_id);
+    if (!baseProduct) {
+      return NextResponse.json(
+        { error: "Prodotto non trovato" },
+        { status: 404 },
+      );
+    }
+    const catalog = await getCatalog();
+    // Pre-034 rows carry no edition: they follow the current sale edition.
+    const edition = order.edition
+      ? editionOf(order.edition)
+      : (resolveSaleEdition(catalog, baseProduct) ?? editionOf(null));
+    if (
+      isCatalogManaged(baseProduct) &&
+      !saleEditions(catalog, baseProduct.slug).includes(edition)
+    ) {
+      return NextResponse.json(
+        { error: "Questo prodotto non è più in vendita" },
+        { status: 403 },
+      );
+    }
+    const pack = productForEdition(catalog, baseProduct, edition);
 
     const admin = createAdminClient();
 
@@ -66,15 +98,6 @@ export async function POST(request: NextRequest) {
       .from("tickets")
       .update({ is_used: true })
       .eq("order_id", orderId);
-
-    // Look up pack from constants
-    const pack = getProductBySlug(order.pack_id);
-    if (!pack) {
-      return NextResponse.json(
-        { error: "Prodotto non trovato" },
-        { status: 404 },
-      );
-    }
 
     const isDeposit = order.payment_plan === "deposit";
     const priceId = isDeposit
@@ -94,9 +117,8 @@ export async function POST(request: NextRequest) {
       pack.type === "bundle" ? (pack.masterclassSelectionCount ?? 0) : 0;
 
     if (requiredMasterclasses > 0) {
-      const visibility = await getMasterclassVisibility(createAdminClient());
       const workshopSlugs = new Set(
-        resolvePublicWorkshops(visibility).map((w) => w.slug),
+        packMasterclasses(catalog, edition).map((w) => w.slug),
       );
       const invalidSelection =
         selectedMasterclassIds.length !== requiredMasterclasses ||
@@ -127,6 +149,7 @@ export async function POST(request: NextRequest) {
         amount_cents: 0,
         billing_email: user.email,
         is_test: process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_") ?? false,
+        ...editionColumn(catalog, edition),
       })
       .select()
       .single();
@@ -140,6 +163,8 @@ export async function POST(request: NextRequest) {
 
     const session = await createCheckoutSession({
       priceId,
+      unitAmountCents: priceOverride(catalog, edition, pack.slug),
+      edition,
       customerEmail: user.email!,
       orderId: newOrder.id,
       packId: pack.slug,

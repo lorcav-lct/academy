@@ -242,7 +242,7 @@ export async function ensureBalanceDiscountCode(params: {
   const coupon = await stripe.coupons.create(couponParams);
   const promotionCode = await stripe.promotionCodes.create({
     coupon: coupon.id,
-    expires_at: await balanceDeadlineUnix(),
+    expires_at: await balanceDeadlineUnix(deposit.id),
     metadata: {
       source: SOURCE,
       order_id: deposit.id,

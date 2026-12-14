@@ -7,14 +7,23 @@
  * cohort (Sep–Dec = start year, Jan–Aug = next year). Day-level dates in the
  * source files are the 2026/27 ones (Cohort 01); later cohorts reuse them
  * shifted by 364 days (same weekday) and are flagged `provisional`.
+ * Masterclass dates per edition can be confirmed from the admin catalog
+ * (catalog_offers.starts_on/ends_on), which wins over the source/shifted date.
  */
 import { COURSES, FIPE_SESSIONS } from "./courses";
 import { COHORTS, EDITION, type Cohort } from "./edition";
 import {
   MASTERCLASS_LOCATION,
   PUBLIC_WORKSHOPS,
+  WORKSHOPS,
   type Workshop,
 } from "./workshops";
+import {
+  LEGACY_EDITION,
+  getOffer,
+  type Catalog,
+  type CatalogOffer,
+} from "@/lib/catalog/catalog";
 
 export type CalendarEventType = "block" | "fipe" | "masterclass";
 
@@ -164,56 +173,108 @@ function cohortEvents(c: Cohort): CalendarEvent[] {
   return events;
 }
 
-/** Calendar event of one masterclass, null while its date is undefined. */
-export function masterclassEvent(w: Workshop): CalendarEvent | null {
-  const day = parseFullDate(w.date);
-  if (!day || w.tbd) return null;
-  return {
-    id: `mc-${w.slug}`,
-    type: "masterclass",
+/** Public URL of a masterclass in a given edition. */
+export function masterclassHref(slug: string, edition = LEGACY_EDITION) {
+  return edition === LEGACY_EDITION
+    ? `/masterclass/${slug}`
+    : `/masterclass/${slug}?edizione=${edition}`;
+}
+
+/**
+ * Calendar event of one masterclass in one edition, null while its date is
+ * undefined. Admin dates (offer.startsOn) win; otherwise edition 01 uses the
+ * date in workshops.ts and later editions the same date + 52 weeks, flagged
+ * provisional.
+ */
+export function masterclassEvent(
+  w: Workshop,
+  edition: string = LEGACY_EDITION,
+  offer: CatalogOffer | null = null,
+): CalendarEvent | null {
+  const base = {
+    id: edition === LEGACY_EDITION ? `mc-${w.slug}` : `mc-${w.slug}-${edition}`,
+    type: "masterclass" as const,
     slug: w.slug,
     title: w.title,
     subtitle: w.trainerLabel,
-    start: day,
-    end: day,
-    schedule: w.schedule,
     location: MASTERCLASS_LOCATION,
-    href: `/masterclass/${w.slug}`,
-    cohort: "01",
-    provisional: false,
+    href: masterclassHref(w.slug, edition),
+    cohort: edition,
+  };
+  if (offer?.startsOn) {
+    return {
+      ...base,
+      start: offer.startsOn,
+      end: offer.endsOn ?? offer.startsOn,
+      schedule: offer.schedule ?? w.schedule,
+      provisional: false,
+    };
+  }
+  const day = parseFullDate(w.date);
+  if (!day || w.tbd) return null;
+  const cohort = COHORTS.find((c) => c.number === edition);
+  const shift = cohort
+    ? (cohortStartYear(cohort) - SOURCE_START_YEAR) * YEAR_SHIFT_DAYS
+    : 0;
+  return {
+    ...base,
+    start: shiftIso(day, shift),
+    end: shiftIso(day, shift),
+    schedule: w.schedule,
+    provisional: shift !== 0,
   };
 }
 
-/** Dated public masterclasses (2026/27 season). */
-function masterclassEvents(): CalendarEvent[] {
-  return PUBLIC_WORKSHOPS.flatMap((w) => {
-    const e = masterclassEvent(w);
-    return e ? [e] : [];
+/** Masterclasses shown publicly in an edition: listed in the catalog (or,
+ *  without a catalog, the static public list of the source season). */
+function editionMasterclasses(
+  edition: string,
+  catalog?: Catalog,
+): { w: Workshop; offer: CatalogOffer | null }[] {
+  if (!catalog) {
+    return edition === LEGACY_EDITION
+      ? PUBLIC_WORKSHOPS.map((w) => ({ w, offer: null }))
+      : [];
+  }
+  return WORKSHOPS.flatMap((w) => {
+    const offer = getOffer(catalog, edition, w.slug);
+    return offer?.listed && (offer.onSale || offer.inPacks)
+      ? [{ w, offer }]
+      : [];
   });
 }
 
-/** Masterclasses announced without a date yet. */
-export function undatedMasterclasses() {
-  return PUBLIC_WORKSHOPS.filter((w) => w.tbd || !parseFullDate(w.date));
+/** Masterclasses of an edition announced without a date yet. */
+export function undatedMasterclasses(
+  edition: string = LEGACY_EDITION,
+  catalog?: Catalog,
+) {
+  return editionMasterclasses(edition, catalog)
+    .filter(({ w, offer }) => !masterclassEvent(w, edition, offer))
+    .map(({ w }) => w);
 }
 
 /** All events of one edition, chronological. */
-export function getCalendar(cohortNumber: string): CalendarEvent[] {
+export function getCalendar(
+  cohortNumber: string,
+  catalog?: Catalog,
+): CalendarEvent[] {
   const cohort = COHORTS.find((c) => c.number === cohortNumber);
   if (!cohort) return [];
   const events = cohortEvents(cohort);
-  // Masterclass dates exist only for the season in the source data.
-  if (cohortStartYear(cohort) === SOURCE_START_YEAR) {
-    events.push(...masterclassEvents());
+  for (const { w, offer } of editionMasterclasses(cohortNumber, catalog)) {
+    const e = masterclassEvent(w, cohortNumber, offer);
+    if (e) events.push(e);
   }
   return events.sort((a, b) => a.start.localeCompare(b.start));
 }
 
 /** The edition running today (enrollees first), else the one on sale. */
-export function runningCohort(today: string): Cohort {
+export function runningCohort(today: string, catalog?: Catalog): Cohort {
   return (
-    COHORTS.find((c) => getCalendar(c.number).some((e) => e.end >= today)) ??
-    EDITION
+    COHORTS.find((c) =>
+      getCalendar(c.number, catalog).some((e) => e.end >= today),
+    ) ?? EDITION
   );
 }
 
@@ -233,6 +294,26 @@ export function accessibleEventSlugs(productSlugs: string[]): Set<string> {
     ) {
       fipe.forEach((f) => out.add(f));
     } else out.add(slug);
+  }
+  return out;
+}
+
+/** Key matching an event to the tickets of its edition. */
+export const eventKey = (e: Pick<CalendarEvent, "cohort" | "slug">) =>
+  `${e.cohort}|${e.slug}`;
+
+/** `edition|eventSlug` keys a user's tickets give access to: the same product
+ *  bought for two editions opens the events of both, and only those. */
+export function accessibleEventKeys(
+  tickets: { course_id: string | null; edition?: string | null }[],
+): Set<string> {
+  const out = new Set<string>();
+  for (const t of tickets) {
+    if (!t.course_id) continue;
+    const edition = t.edition || LEGACY_EDITION;
+    accessibleEventSlugs([t.course_id]).forEach((slug) =>
+      out.add(`${edition}|${slug}`),
+    );
   }
   return out;
 }
@@ -285,12 +366,15 @@ export function dateParts(e: CalendarEvent) {
   };
 }
 
-/** "11–12 dicembre 2026" (same-month ranges only, as in the data). */
+/** "11–12 dicembre 2026", "30 gennaio – 1 febbraio 2027". */
 export function dateLabel(e: CalendarEvent): string {
   const a = toDate(e.start);
   const year = a.getUTCFullYear();
   if (e.start === e.end) return `${fmtDayMonth.format(a)} ${year}`;
   const b = toDate(e.end);
+  if (a.getUTCMonth() !== b.getUTCMonth()) {
+    return `${fmtDayMonth.format(a)} – ${fmtDayMonth.format(b)} ${b.getUTCFullYear()}`;
+  }
   return `${a.getUTCDate()}–${fmtDayMonth.format(b)} ${year}`;
 }
 

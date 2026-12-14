@@ -20,12 +20,17 @@ import {
   greeting,
 } from "@/lib/utils/account";
 import {
-  accessibleEventSlugs,
+  accessibleEventKeys,
+  eventKey,
   eventStatus,
   getCalendar,
-  runningCohort,
   todayInRome,
 } from "@/lib/constants/calendar";
+import {
+  editionOf,
+  loadCatalog,
+  type Catalog,
+} from "@/lib/catalog/catalog";
 import { NextEvent } from "@/components/v27/calendar/next-event";
 import { buttonClass, ICON, Mark } from "@/components/v27/ui";
 import {
@@ -53,6 +58,8 @@ interface TicketRef {
   order_id: string;
   is_used: boolean;
   course_id: string | null;
+  /** Absent until migration 034 is applied. */
+  edition?: string | null;
 }
 
 export default function AccountPage() {
@@ -60,6 +67,7 @@ export default function AccountPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [tickets, setTickets] = useState<TicketRef[]>([]);
+  const [catalog, setCatalog] = useState<Catalog | undefined>();
   const [loading, setLoading] = useState(true);
   const [resuming, setResuming] = useState<string | null>(null);
 
@@ -82,6 +90,7 @@ export default function AccountPage() {
         { data: profileData },
         { data: ordersData },
         { data: ticketsData },
+        catalogData,
       ] = await Promise.all([
         supabase
           .from("profiles")
@@ -93,10 +102,9 @@ export default function AccountPage() {
           .select("id, status, amount_cents, created_at, pack_id")
           .eq("user_id", user.id)
           .order("created_at", { ascending: false }),
-        supabase
-          .from("tickets")
-          .select("id, order_id, is_used, course_id")
-          .eq("user_id", user.id),
+        // "*": `edition` only exists once migration 034 is applied.
+        supabase.from("tickets").select("*").eq("user_id", user.id),
+        loadCatalog(supabase).catch(() => undefined),
       ]);
 
       setProfile({
@@ -110,6 +118,7 @@ export default function AccountPage() {
       });
       if (ordersData) setOrders(ordersData as unknown as Order[]);
       if (ticketsData) setTickets(ticketsData as unknown as TicketRef[]);
+      setCatalog(catalogData);
       setLoading(false);
     }
     load();
@@ -139,12 +148,15 @@ export default function AccountPage() {
 
   // Personal agenda: events the user's tickets give access to.
   const today = todayInRome();
-  const mine = accessibleEventSlugs(
-    tickets.map((t) => t.course_id).filter((s): s is string => Boolean(s)),
+  // Each ticket opens the events of its own edition.
+  const mine = accessibleEventKeys(tickets);
+  const myEditions = Array.from(
+    new Set(tickets.map((t) => editionOf(t.edition))),
   );
-  const myEvents = getCalendar(runningCohort(today).number).filter((e) =>
-    mine.has(e.slug),
-  );
+  const myEvents = myEditions
+    .flatMap((ed) => getCalendar(ed, catalog))
+    .filter((e) => mine.has(eventKey(e)))
+    .sort((a, b) => a.start.localeCompare(b.start));
   const upcoming = myEvents.filter((e) => eventStatus(e, today) !== "past");
   const path = myEvents.filter((e) => e.type !== "masterclass");
   const done = path.filter((e) => eventStatus(e, today) === "past").length;

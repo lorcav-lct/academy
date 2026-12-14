@@ -7,6 +7,10 @@ import { Mentors, Packs } from "@/components/v27/home/mentors-packs";
 import { StoriesSection } from "@/components/v27/home/stories-section";
 import { Curriculum, Faq } from "@/components/v27/home/curriculum-faq";
 
+// Pack prices come from the admin catalog: refreshed every 5 minutes (and on
+// every catalog save, see /api/admin/catalog).
+export const revalidate = 300;
+
 /** Home — Academy 2027 redesign (design/home-2027/03-edtech.html). Cohort-agnostic. */
 export default function HomePage() {
   return (

@@ -1,13 +1,20 @@
 import type { Metadata } from "next";
 import { FIPE_COURSE_TITLE } from "@/lib/constants/fipe-program";
 import { getProductBySlug } from "@/lib/constants/packs";
+import { EDITION } from "@/lib/constants/edition";
+import { getCatalog } from "@/lib/catalog/server";
+import {
+  editionLabel,
+  productForEdition,
+  resolveSaleEdition,
+} from "@/lib/catalog/catalog";
 import { getActivePromoForProduct } from "@/lib/promos/server";
 import { computePromoPricing } from "@/lib/promos/types";
 import { MetaViewContent } from "@/components/analytics/meta-view-content";
 import { FipeDetail } from "@/components/v27/percorso/fipe-detail";
 import { CONTAINER } from "@/components/v27/ui";
 
-// The promo is read per request (admin-managed).
+// Promo and catalog state are read per request (admin-managed).
 export const dynamic = "force-dynamic";
 
 const FIPE_SLUG = "fipe-personal-trainer";
@@ -19,7 +26,13 @@ export const metadata: Metadata = {
 };
 
 export default async function FipePersonalTrainerPage() {
-  const originalCents = getProductBySlug(FIPE_SLUG)?.priceCents ?? 79000;
+  const catalog = await getCatalog();
+  const product = getProductBySlug(FIPE_SLUG);
+  const saleEdition = product ? resolveSaleEdition(catalog, product) : null;
+  const edition = saleEdition ?? EDITION.number;
+  const originalCents = product
+    ? productForEdition(catalog, product, edition).priceCents
+    : 79000;
   const promo = await getActivePromoForProduct(FIPE_SLUG);
   const pricing = promo ? computePromoPricing(promo, originalCents) : null;
   const hasDiscount = !!pricing && pricing.discount > 0;
@@ -34,6 +47,11 @@ export default async function FipePersonalTrainerPage() {
       />
       <div className={`${CONTAINER} pb-24`}>
         <FipeDetail
+          sale={{
+            edition,
+            label: editionLabel(edition),
+            onSale: saleEdition !== null,
+          }}
           pricing={{
             original: originalCents,
             final: finalCents,

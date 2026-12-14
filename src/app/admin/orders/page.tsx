@@ -29,6 +29,8 @@ import {
 } from "@/components/v27/panel-ui";
 import { DEPOSIT_PRICE_CENTS } from "@/lib/constants/packs";
 import { CreateOrderModal } from "./_components/create-order-modal";
+import { COHORTS } from "@/lib/constants/edition";
+import { editionLabel, editionOf } from "@/lib/catalog/catalog";
 
 interface Order {
   id: string;
@@ -46,6 +48,8 @@ interface Order {
   agreed_total_cents: number | null;
   external_payment_cents: number | null;
   external_payment_method: string | null;
+  /** Absent until migration 034 is applied (= edition 01). */
+  edition?: string | null;
   profiles: { full_name: string | null } | null;
 }
 
@@ -132,6 +136,7 @@ export default function AdminOrdersPage() {
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
   const [showTest, setShowTest] = useState(false);
+  const [editionFilter, setEditionFilter] = useState<string>("all");
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [activateTarget, setActivateTarget] = useState<Order | null>(null);
   const [activating, setActivating] = useState(false);
@@ -150,7 +155,8 @@ export default function AdminOrdersPage() {
     const { data } = await supabase
       .from("orders")
       .select(
-        "id, status, amount_cents, billing_name, billing_email, created_at, pack_id, is_test, payment_plan, balance_order_id, settled_externally, fulfilled_at, agreed_total_cents, external_payment_cents, external_payment_method, profiles(full_name)",
+        // "*": `edition` only exists once migration 034 is applied.
+        "*, profiles(full_name)",
       )
       .order("created_at", { ascending: false });
     if (data) setOrders(data as unknown as Order[]);
@@ -300,8 +306,13 @@ export default function AdminOrdersPage() {
   }
 
   const scoped = useMemo(
-    () => (showTest ? orders : orders.filter((o) => !o.is_test)),
-    [orders, showTest],
+    () =>
+      orders.filter(
+        (o) =>
+          (showTest || !o.is_test) &&
+          (editionFilter === "all" || editionOf(o.edition) === editionFilter),
+      ),
+    [orders, showTest, editionFilter],
   );
 
   const testCount = useMemo(
@@ -601,6 +612,27 @@ export default function AdminOrdersPage() {
             </ChipButton>
           ))}
         </div>
+        <div
+          role="group"
+          aria-label="Filtra per edizione"
+          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
+        >
+          <ChipButton
+            active={editionFilter === "all"}
+            onClick={() => setEditionFilter("all")}
+          >
+            Tutte le edizioni
+          </ChipButton>
+          {COHORTS.map((c) => (
+            <ChipButton
+              key={c.number}
+              active={editionFilter === c.number}
+              onClick={() => setEditionFilter(c.number)}
+            >
+              {c.label}
+            </ChipButton>
+          ))}
+        </div>
       </div>
 
       {loading ? (
@@ -654,6 +686,7 @@ export default function AdminOrdersPage() {
                       </p>
                       <p className="text-xs text-v27-muted">
                         {order.pack_id?.toUpperCase() || "—"} ·{" "}
+                        {editionLabel(order.edition)} ·{" "}
                         {new Date(order.created_at).toLocaleDateString("it-IT")}
                       </p>
                       {paymentBreakdown(order) && (
@@ -718,6 +751,9 @@ export default function AdminOrdersPage() {
                       </td>
                       <td className="px-4 py-4 text-sm">
                         {order.pack_id?.toUpperCase() || "—"}
+                        <span className="block text-xs text-v27-muted">
+                          {editionLabel(order.edition)}
+                        </span>
                       </td>
                       <td className="px-4 py-4">
                         <div className="flex items-center gap-1.5 whitespace-nowrap">

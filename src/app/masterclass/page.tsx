@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getMasterclassVisibility } from "@/lib/settings/masterclass-visibility";
 import { getMasterclassSalesMode } from "@/lib/settings/sales-mode";
+import { getCatalog } from "@/lib/catalog/server";
 import {
-  resolvePublicWorkshops,
-  resolvePublicInternationalWorkshops,
-} from "@/lib/constants/workshops";
-import { loadMasterclassOffers } from "@/lib/masterclass/offer";
+  bundleSaleEditions,
+  packMasterclasses,
+} from "@/lib/catalog/catalog";
+import { EDITION } from "@/lib/constants/edition";
+import { loadListedMasterclassOffers } from "@/lib/masterclass/offer";
 import { CtaBand, PageHeader, Section } from "@/components/v27/page-blocks";
 import { Reveal } from "@/components/v27/reveal";
 import { HashLink } from "@/components/v27/scroll";
@@ -26,7 +27,7 @@ import {
   PromoStrip,
 } from "@/components/v27/masterclass/overview";
 
-// Visibility, sales mode and promos change from the admin.
+// Catalog, sales mode and promos change from the admin.
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
@@ -40,19 +41,23 @@ const PILL =
 
 export default async function MasterclassIndexPage() {
   const supabase = await createServerSupabaseClient();
-  const [visibility, salesMode] = await Promise.all([
-    getMasterclassVisibility(supabase),
+  const [catalog, salesMode] = await Promise.all([
+    getCatalog(),
     getMasterclassSalesMode(supabase),
   ]);
-  const workshops = resolvePublicWorkshops(visibility);
-  const international = resolvePublicInternationalWorkshops(visibility);
   const [offers, intlOffers] = await Promise.all([
-    loadMasterclassOffers(workshops),
-    loadMasterclassOffers(international),
+    loadListedMasterclassOffers(catalog, { international: false }),
+    loadListedMasterclassOffers(catalog, { international: true }),
   ]);
+  const workshops = Array.from(
+    new Map(offers.map((o) => [o.workshop.slug, o.workshop])).values(),
+  );
   const teacherCount = new Set(
-    [...workshops, ...international].flatMap((w) => w.teacherSlugs),
+    [...offers, ...intlOffers].flatMap((o) => o.workshop.teacherSlugs),
   ).size;
+  // Pack choice of the edition currently on sale.
+  const packEdition = bundleSaleEditions(catalog).at(-1) ?? EDITION.number;
+  const packChoices = packMasterclasses(catalog, packEdition).length;
 
   return (
     <div data-design="v27" className="text-v27-ink">
@@ -124,7 +129,7 @@ export default async function MasterclassIndexPage() {
 
         <CtaBand
           title="Includine 2 nel tuo pack."
-          text={`Con i pack PRO ed Elite scegli 2 masterclass su ${workshops.length}. Una scelta progettata per costruire una verticalità riconoscibile sul mercato.`}
+          text={`Con i pack PRO ed Elite scegli 2 masterclass su ${packChoices}. Una scelta progettata per costruire una verticalità riconoscibile sul mercato.`}
         >
           <ButtonLink href="/pack" variant="orange">
             Confronta i pack <ArrowRight {...ICON} />

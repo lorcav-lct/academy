@@ -1,5 +1,6 @@
 import { Check, ChevronDown } from "lucide-react";
 import {
+  eventKey,
   eventStatus,
   monthKey,
   monthLabel,
@@ -152,7 +153,7 @@ function MonthGroups({
                 key={e.id}
                 e={e}
                 status={eventStatus(e, today)}
-                mine={mine.has(e.slug)}
+                mine={mine.has(eventKey(e))}
               />
             ))}
           </ol>

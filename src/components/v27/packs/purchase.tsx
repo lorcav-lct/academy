@@ -33,8 +33,9 @@ async function goToCheckout(dest: string) {
   window.location.href = dest;
 }
 
-function checkoutUrl(packSlug: string, selected: string[]) {
+function checkoutUrl(packSlug: string, selected: string[], edition?: string) {
   const params = new URLSearchParams({ pack: packSlug });
+  if (edition) params.set("edizione", edition);
   if (selected[0]) params.set("mc1", selected[0]);
   if (selected[1]) params.set("mc2", selected[1]);
   return `/checkout?${params.toString()}`;
@@ -74,11 +75,14 @@ function BuyButton({
 /** Pack without a masterclass choice (START): one button to checkout. */
 export function PackBuyButton({
   packSlug,
+  edition,
   label,
   closed,
   className,
 }: {
   packSlug: string;
+  /** Edition the purchase belongs to (catalog); omitted = server default. */
+  edition?: string;
   label: string;
   closed: boolean;
   className?: string;
@@ -99,7 +103,7 @@ export function PackBuyButton({
     <BuyButton
       label={label}
       className={className}
-      onClick={() => goToCheckout(checkoutUrl(packSlug, []))}
+      onClick={() => goToCheckout(checkoutUrl(packSlug, [], edition))}
     />
   );
 }
@@ -107,12 +111,14 @@ export function PackBuyButton({
 /** Inline masterclass choice for PRO/ELITE, then straight to checkout. */
 export function MasterclassPicker({
   packSlug,
+  edition,
   packName,
   count,
   options,
   closed,
 }: {
   packSlug: string;
+  edition?: string;
   packName: string;
   count: number;
   options: MasterclassOption[];
@@ -214,7 +220,7 @@ export function MasterclassPicker({
             <BuyButton
               label="Continua al checkout"
               disabled={!complete}
-              onClick={() => goToCheckout(checkoutUrl(packSlug, selected))}
+              onClick={() => goToCheckout(checkoutUrl(packSlug, selected, edition))}
             />
           )}
         </div>

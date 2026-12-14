@@ -23,6 +23,8 @@ interface OrderConfirmationEmailProps {
   orderId: string;
   ticketCount: number;
   appUrl: string;
+  /** Edition label of the order, e.g. "2027/28". Defaults to the current one. */
+  editionLabel?: string;
 }
 
 export function OrderConfirmationEmail({
@@ -32,6 +34,7 @@ export function OrderConfirmationEmail({
   orderId,
   ticketCount,
   appUrl,
+  editionLabel = EDITION.label,
 }: OrderConfirmationEmailProps) {
   const shortId = orderId.slice(0, 8).toUpperCase();
   const firstName = userName?.trim().split(/\s+/)[0] || "";
@@ -74,6 +77,7 @@ export function OrderConfirmationEmail({
             packName={packName}
             ticketCount={ticketCount}
             shortId={shortId}
+            editionLabel={editionLabel}
             href={`${appUrl}/account/tickets`}
           />
           <Text style={passNote}>
@@ -159,11 +163,13 @@ function WalletPass({
   ticketCount,
   shortId,
   href,
+  editionLabel,
 }: {
   packName: string;
   ticketCount: number;
   shortId: string;
   href: string;
+  editionLabel: string;
 }) {
   return (
     <Link href={href} style={{ textDecoration: "none", color: "inherit" }}>
@@ -180,7 +186,7 @@ function WalletPass({
             </Column>
           </Row>
           <Text style={passTitle}>{packName}</Text>
-          <Text style={passEdition}>Edizione {EDITION.label}</Text>
+          <Text style={passEdition}>Edizione {editionLabel}</Text>
         </div>
 
         {/* Stats */}

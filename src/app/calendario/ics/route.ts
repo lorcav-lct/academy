@@ -1,12 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getCalendar, type CalendarEvent } from "@/lib/constants/calendar";
 import { EDITION, getCohort } from "@/lib/constants/edition";
+import { getCatalog } from "@/lib/catalog/server";
 
 /** All-day ICS feed of an edition (?edizione=01), or one event (?evento=id). */
-export function GET(req: NextRequest) {
+export async function GET(req: NextRequest) {
   const params = req.nextUrl.searchParams;
   const cohort = getCohort(params.get("edizione") ?? "") ?? EDITION;
-  let events = getCalendar(cohort.number);
+  let events = getCalendar(cohort.number, await getCatalog());
   const one = params.get("evento");
   if (one) events = events.filter((e) => e.id === one);
   if (events.length === 0) {

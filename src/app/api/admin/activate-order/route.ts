@@ -16,6 +16,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripe } from "@/lib/stripe/client";
 import { fulfillOrder } from "@/lib/orders/fulfill";
 import { getProductBySlug } from "@/lib/constants/packs";
+import { getCatalog } from "@/lib/catalog/server";
+import { editionOf, productForEdition } from "@/lib/catalog/catalog";
 
 export async function POST(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
@@ -108,7 +110,10 @@ export async function POST(request: NextRequest) {
 
   // Email total: prefer the amount the admin recorded, else the full pack price
   // for a deposit (the deposit row's amount_cents is just the 500€ caparra).
-  const pack = getProductBySlug(order.pack_id ?? "");
+  const basePack = getProductBySlug(order.pack_id ?? "");
+  const pack = basePack
+    ? productForEdition(await getCatalog(), basePack, editionOf(order.edition))
+    : null;
   const fallbackTotal = isDeposit
     ? (pack?.priceCents ?? order.amount_cents ?? 0)
     : (order.amount_cents ?? 0);

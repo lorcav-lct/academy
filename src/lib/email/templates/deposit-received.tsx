@@ -21,7 +21,7 @@ interface DepositReceivedEmailProps {
   balanceCode: string;
   /** Pre-formatted remaining balance (e.g. "€ 4.400,00"). */
   balanceTotal: string;
-  /** ISO date (YYYY-MM-DD) of the balance deadline. */
+  /** ISO date (YYYY-MM-DD) of the balance deadline; "" = none. */
   balanceDeadline: string;
   appUrl: string;
 }
@@ -35,7 +35,8 @@ export function DepositReceivedEmail({
   appUrl,
 }: DepositReceivedEmailProps) {
   const firstName = userName?.trim().split(/\s+/)[0] || "";
-  const deadline = formatDeadline(balanceDeadline);
+  // Empty when the edition has no balance deadline.
+  const deadline = balanceDeadline ? formatDeadline(balanceDeadline) : "";
 
   return (
     <EmailShell
@@ -68,7 +69,7 @@ export function DepositReceivedEmail({
         <MetaRow label="Importo rimanente" value={balanceTotal} emphasize />
         <Divider />
         <MetaRow label="Pack" value={packName} valueBold />
-        <MetaRow label="Entro il" value={deadline} valueBold />
+        {deadline && <MetaRow label="Entro il" value={deadline} valueBold />}
         <Text
           style={{
             margin: "14px 0 0",
@@ -83,8 +84,8 @@ export function DepositReceivedEmail({
             {balanceCode}
           </strong>
           ) è già collegato al tuo account: lo trovi applicato automaticamente
-          quando completi il saldo. Oltre il {deadline} la caparra non è più
-          valida.
+          quando completi il saldo.
+          {deadline && ` Oltre il ${deadline} la caparra non è più valida.`}
         </Text>
       </Card>
 

@@ -105,7 +105,7 @@ export function MasterclassCard({
         </p>
         <h3 className="mt-1.5 font-grotesk text-[22px] font-semibold leading-tight tracking-[-0.02em]">
           <Link
-            href={`/masterclass/${w.slug}`}
+            href={offer.href}
             className="after:absolute after:inset-0 after:rounded-v27-card focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-v27-orange"
           >
             {w.title}
@@ -125,7 +125,7 @@ export function MasterclassCard({
             />
             <dt className="sr-only">Data</dt>
             <dd className={cn(past && "text-v27-muted line-through")}>
-              {w.date}
+              {offer.dateLabel}
             </dd>
           </div>
           <div className="flex items-center gap-2">

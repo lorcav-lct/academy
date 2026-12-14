@@ -18,6 +18,14 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fulfillOrder } from "@/lib/orders/fulfill";
 import { getProductBySlug } from "@/lib/constants/packs";
+import { EDITION } from "@/lib/constants/edition";
+import { getCatalog } from "@/lib/catalog/server";
+import {
+  LEGACY_EDITION,
+  editionColumn,
+  isKnownEdition,
+  productForEdition,
+} from "@/lib/catalog/catalog";
 
 function normalizeSlugList(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -90,6 +98,9 @@ export async function POST(request: NextRequest) {
   }
 
   const admin = createAdminClient();
+  const catalog = await getCatalog();
+  // Manual orders can target any edition (e.g. a late 2026/27 enrolment).
+  const edition = isKnownEdition(body.edition) ? body.edition : EDITION.number;
 
   const { data: customer } = await admin
     .from("profiles")
@@ -101,12 +112,21 @@ export async function POST(request: NextRequest) {
 
   // Don't hand out a second ticket for something the customer already owns:
   // a duplicate QR would silently double their entry allowance.
-  const { data: ownedTickets } = await admin
+  // Same product in another edition is a different course: only this
+  // edition's tickets count.
+  let ownedQuery = admin
     .from("tickets")
     .select("course_id, orders!inner(status)")
     .eq("user_id", userId)
     .in("course_id", slugs)
     .neq("orders.status", "cancelled");
+  if (catalog.source === "db") {
+    ownedQuery =
+      edition === LEGACY_EDITION
+        ? ownedQuery.or(`edition.eq.${edition},edition.is.null`)
+        : ownedQuery.eq("edition", edition);
+  }
+  const { data: ownedTickets } = await ownedQuery;
 
   const owned = Array.from(
     new Set((ownedTickets ?? []).map((t) => t.course_id as string)),
@@ -154,6 +174,7 @@ export async function POST(request: NextRequest) {
       billing_email: customer.email,
       is_test: process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_") ?? false,
       notes: `Ordine creato manualmente da ${adminProfile.email ?? user.id}`,
+      ...editionColumn(catalog, edition),
     })
     .select("*, profiles(*)")
     .single();
@@ -177,10 +198,12 @@ export async function POST(request: NextRequest) {
 
   // No amount recorded → fall back to the list price of what was granted, so
   // the confirmation email never reads "0,00 €" (there's no later edit path).
-  const listPriceCents = slugs.reduce(
-    (sum, slug) => sum + (getProductBySlug(slug)?.priceCents ?? 0),
-    0,
-  );
+  const listPriceCents = slugs.reduce((sum, slug) => {
+    const product = getProductBySlug(slug);
+    return (
+      sum + (product ? productForEdition(catalog, product, edition).priceCents : 0)
+    );
+  }, 0);
 
   const { ticketCount, createdCount } = await fulfillOrder(admin, order, {
     addonSlugs,

@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Check, Minus } from "lucide-react";
-import { getBundles, type AcademyProduct } from "@/lib/constants/packs";
+import { type AcademyProduct } from "@/lib/constants/packs";
 import { getMasterclassProducts } from "@/lib/constants/packs";
 import type { Workshop } from "@/lib/constants/workshops";
 import type { PackOffer } from "@/lib/packs/offer";
@@ -16,7 +16,7 @@ import { PACKS_PAGE } from "./content";
 export function PackCards({ offer }: { offer: PackOffer }) {
   return (
     <div className="grid items-start gap-5 lg:grid-cols-3">
-      {getBundles().map((p) => {
+      {offer.bundles.map((p) => {
         const copy = PACK_COPY[p.slug];
         if (!copy) return null;
         const feat = !!p.highlighted;
@@ -155,7 +155,7 @@ function CellValue({ v }: { v: Cell }) {
 
 /** Feature matrix, derived from packs.ts so it can't drift. */
 export function CompareTable({ offer }: { offer: PackOffer }) {
-  const bundles = getBundles();
+  const bundles = offer.bundles;
   return (
     <div className="overflow-x-auto rounded-v27-card bg-v27-surface shadow-v27-ring">
       <table className="w-full min-w-[620px] border-collapse text-left">

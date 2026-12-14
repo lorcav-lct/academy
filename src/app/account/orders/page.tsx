@@ -11,6 +11,13 @@ import {
   ORDER_STATUS_LABEL,
 } from "@/lib/utils/account";
 import { getProductBySlug, DEPOSIT_PRICE_CENTS } from "@/lib/constants/packs";
+import {
+  editionLabel,
+  editionOf,
+  loadCatalog,
+  productForEdition,
+  type Catalog,
+} from "@/lib/catalog/catalog";
 import { ArrowRight, Check, Copy, QrCode, Receipt } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buttonClass, ICON, Mark } from "@/components/v27/ui";
@@ -33,6 +40,8 @@ interface Order {
   settled_externally: boolean | null;
   deposit_promo_code: string | null;
   agreed_total_cents: number | null;
+  /** Absent until migration 034 is applied (= edition 01). */
+  edition?: string | null;
 }
 
 /** A paid deposit still awaiting its balance payment. */
@@ -51,8 +60,17 @@ function isDepositPending(o: Order): boolean {
  * A commercial code typed below lowers it further (previewed client-side, but
  * always recomputed server-side before checkout).
  */
-function balanceCents(o: Order, extraDiscountCents = 0): number {
-  const pack = getProductBySlug(o.pack_id ?? "");
+function balanceCents(
+  o: Order,
+  catalog: Catalog | null,
+  extraDiscountCents = 0,
+): number {
+  const base = getProductBySlug(o.pack_id ?? "");
+  // List price of the order's own edition.
+  const pack =
+    base && catalog
+      ? productForEdition(catalog, base, editionOf(o.edition))
+      : base;
   const total = o.agreed_total_cents ?? pack?.priceCents ?? 0;
   const discount = o.agreed_total_cents != null ? 0 : extraDiscountCents;
   return Math.max(0, total - DEPOSIT_PRICE_CENTS - discount);
@@ -75,6 +93,7 @@ const FILTERS: { id: Filter; label: string }[] = [
 
 export default function AccountOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [ticketMap, setTicketMap] = useState<Record<string, TicketRef>>({});
   const [loading, setLoading] = useState(true);
   const [resuming, setResuming] = useState<string | null>(null);
@@ -101,19 +120,21 @@ export default function AccountOrdersPage() {
       } = await supabase.auth.getUser();
       if (!user) return;
 
-      const [{ data: ordersData }, { data: ticketsData }] = await Promise.all([
+      const [{ data: ordersData }, { data: ticketsData }, catalogData] =
+        await Promise.all([
         supabase
           .from("orders")
-          .select(
-            "id, status, amount_cents, created_at, pack_id, payment_plan, balance_order_id, settled_externally, deposit_promo_code, agreed_total_cents",
-          )
+          // "*": `edition` only exists once migration 034 is applied.
+          .select("*")
           .eq("user_id", user.id)
           .order("created_at", { ascending: false }),
         supabase
           .from("tickets")
           .select("id, order_id, is_used")
           .eq("user_id", user.id),
+        loadCatalog(supabase).catch(() => null),
       ]);
+      setCatalog(catalogData);
 
       if (ordersData) setOrders(ordersData as unknown as Order[]);
       if (ticketsData) {
@@ -348,6 +369,11 @@ export default function AccountOrdersPage() {
                             {getProductSubtitle(order.pack_id)}
                           </p>
                         )}
+                        {order.edition !== undefined && (
+                          <p className="mt-0.5 text-xs text-v27-muted">
+                            Edizione {editionLabel(order.edition)}
+                          </p>
+                        )}
 
                         <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
                           <div>
@@ -433,7 +459,7 @@ export default function AccountOrdersPage() {
                             </span>{" "}
                             {formatEUR(order.agreed_total_cents)} · caparra{" "}
                             {formatEUR(DEPOSIT_PRICE_CENTS)} già versata, resta{" "}
-                            {formatEUR(balanceCents(order))}
+                            {formatEUR(balanceCents(order, catalog))}
                           </p>
                         )}
 
@@ -527,7 +553,7 @@ export default function AccountOrdersPage() {
                                 Completa il saldo ·{" "}
                                 {formatEUR(
                                   appliedCode[order.id]?.balanceCents ??
-                                    balanceCents(order),
+                                    balanceCents(order, catalog),
                                 )}
                                 <ArrowRight {...ICON} />
                               </>

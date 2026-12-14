@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ArrowRight, Mail } from "lucide-react";
-import { cohortName, EDITION } from "@/lib/constants/edition";
+import { cohortName } from "@/lib/constants/edition";
 import { loadPackOffer } from "@/lib/packs/offer";
 import { VideoBlockMux } from "@/components/shared/video-block-mux";
 import { CtaBand, PageHeader, Section } from "@/components/v27/page-blocks";
@@ -33,14 +33,18 @@ export const metadata: Metadata = {
 const MUX_PLAYBACK_ID = "czjfcHxFBiCTiw8gH9nw8Cx7fU02XPsRIgG6P4j00012cE";
 const MUX_POSTER = `https://image.mux.com/${MUX_PLAYBACK_ID}/thumbnail.png?fit_mode=preserve&time=31`;
 
-export default async function PackPage() {
-  const offer = await loadPackOffer();
+export default async function PackPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ edizione?: string }>;
+}) {
+  const offer = await loadPackOffer((await searchParams).edizione);
 
   return (
     <div data-design="v27" className="text-v27-ink">
       <div className={`${CONTAINER} pb-24`}>
         <PageHeader
-          eyebrow={`${cohortName(EDITION)} · ${EDITION.label}`}
+          eyebrow={`${cohortName(offer.cohort)} · ${offer.cohort.label}`}
           title={
             <>
               Costruisci il tuo <Mark>percorso.</Mark>
@@ -59,7 +63,7 @@ export default async function PackPage() {
           }
           facts={[
             { value: "9", unit: "mesi in presenza" },
-            { value: String(EDITION.seats), unit: "posti per edizione" },
+            { value: String(offer.cohort.seats), unit: "posti per edizione" },
             { value: "3", unit: "certificazioni" },
             {
               value: String(MASTERCLASS_COUNT),

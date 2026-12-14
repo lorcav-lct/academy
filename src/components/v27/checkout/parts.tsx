@@ -215,10 +215,13 @@ export function MobileStickyBar({
 /** Inline tier chooser toggled by "Cambia". */
 export function PackSwitcher({
   currentSlug,
+  prices,
   onSwitch,
   onClose,
 }: {
   currentSlug: string;
+  /** Edition prices by slug; falls back to the display list prices. */
+  prices?: Record<string, number>;
   onSwitch: (slug: string) => void;
   onClose: () => void;
 }) {
@@ -238,7 +241,7 @@ export function PackSwitcher({
       <div className="mt-3 grid gap-2 sm:grid-cols-3">
         {BUNDLE_SLUGS.map((slug) => {
           const active = slug === currentSlug;
-          const priceCents = BUNDLE_PRICE_DISPLAY[slug] ?? 0;
+          const priceCents = prices?.[slug] ?? BUNDLE_PRICE_DISPLAY[slug] ?? 0;
           return (
             <button
               key={slug}

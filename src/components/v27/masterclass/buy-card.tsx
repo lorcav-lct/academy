@@ -40,10 +40,9 @@ function InfoRow({
 }
 
 /** Primary action for the current state of the masterclass. */
-/** Selectable inside PRO/ELITE bundles (public, non-International). */
+/** Selectable inside the PRO/ELITE packs on sale (catalog, same edition). */
 function inPacks(offer: MasterclassOffer): boolean {
-  const w = offer.workshop;
-  return !w.international && !w.hidden && !offer.donation;
+  return offer.inSalePacks && !offer.donation;
 }
 
 export function BuyAction({ offer }: { offer: MasterclassOffer }) {
@@ -52,6 +51,7 @@ export function BuyAction({ offer }: { offer: MasterclassOffer }) {
     return (
       <PackBuyButton
         packSlug={offer.product.slug}
+        edition={offer.edition}
         label="Acquista ora"
         closed={false}
         className="w-full"
@@ -68,6 +68,7 @@ export function BuyAction({ offer }: { offer: MasterclassOffer }) {
 export function BuyCard({ offer }: { offer: MasterclassOffer }) {
   const w = offer.workshop;
   const p = offer.pricing;
+  const schedule = offer.event?.schedule ?? w.schedule;
   const discounted = !!p && p.final < p.original;
   return (
     <div className="rounded-v27-card bg-v27-surface p-6 shadow-v27-ring sm:p-7">
@@ -109,12 +110,12 @@ export function BuyCard({ offer }: { offer: MasterclassOffer }) {
         <dl className="mt-5 grid gap-2">
           <InfoRow icon={CalendarDays} label="Data">
             <span className={cn(offer.status === "past" && "line-through")}>
-              {w.date}
+              {offer.dateLabel}
             </span>
           </InfoRow>
-          {w.schedule && w.schedule.length > 0 && (
+          {schedule && schedule.length > 0 && (
             <InfoRow icon={Clock} label="Orari">
-              {w.schedule.join(" · ")}
+              {schedule.join(" · ")}
             </InfoRow>
           )}
           <InfoRow icon={Hourglass} label="Durata">

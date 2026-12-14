@@ -12,8 +12,17 @@ import {
   PRODUCTS,
   getMasterclassProducts,
   getProductBySlug,
+  type AcademyProduct,
 } from "@/lib/constants/packs";
 import { Check, Search } from "lucide-react";
+import { COHORTS, EDITION } from "@/lib/constants/edition";
+import { createClient } from "@/lib/supabase/client";
+import {
+  loadCatalog,
+  productForEdition,
+  resolveSaleEdition,
+  type Catalog,
+} from "@/lib/catalog/catalog";
 import { cn } from "@/lib/utils";
 import { buttonClass } from "@/components/v27/ui";
 import {
@@ -70,7 +79,22 @@ export function CreateOrderModal({
   const [customer, setCustomer] = useState<Customer | null>(null);
 
   const [packSlug, setPackSlug] = useState("");
+  // Edition the granted products belong to (classes, tickets, list price).
+  // Follows the sale edition of the first chosen product until set by hand.
+  const [manualEdition, setManualEdition] = useState<string | null>(null);
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
+
+  useEffect(() => {
+    loadCatalog(createClient()).then(setCatalog).catch(() => setCatalog(null));
+  }, []);
   const [addons, setAddons] = useState<string[]>([]);
+  const firstProduct = getProductBySlug(packSlug || addons[0] || "");
+  const edition =
+    manualEdition ??
+    (catalog && firstProduct
+      ? resolveSaleEdition(catalog, firstProduct)
+      : null) ??
+    EDITION.number;
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState("bonifico");
   const [silent, setSilent] = useState(false);
@@ -112,13 +136,19 @@ export function CreateOrderModal({
     );
   }
 
+  const priceOf = (p: AcademyProduct) =>
+    (catalog ? productForEdition(catalog, p, edition) : p).priceCents;
+
   const listPriceCents = useMemo(() => {
     const slugs = [...(packSlug ? [packSlug] : []), ...addons];
-    return slugs.reduce(
-      (sum, slug) => sum + (getProductBySlug(slug)?.priceCents ?? 0),
-      0,
-    );
-  }, [packSlug, addons]);
+    return slugs.reduce((sum, slug) => {
+      const p = getProductBySlug(slug);
+      if (!p) return sum;
+      return (
+        sum + (catalog ? productForEdition(catalog, p, edition) : p).priceCents
+      );
+    }, 0);
+  }, [packSlug, addons, catalog, edition]);
 
   const canSubmit =
     !!customer && (packSlug !== "" || addons.length > 0) && !saving;
@@ -137,6 +167,7 @@ export function CreateOrderModal({
       body: JSON.stringify({
         userId: customer.id,
         packId: packSlug || null,
+        edition,
         addonSlugs: addons,
         amountCents,
         paymentMethod: method,
@@ -254,6 +285,28 @@ export function CreateOrderModal({
             )}
           </div>
 
+          {/* Edition */}
+          <div>
+            <label htmlFor="order-edition" className={labelClass}>
+              Edizione
+            </label>
+            <select
+              id="order-edition"
+              value={edition}
+              onChange={(e) => {
+                setManualEdition(e.target.value);
+                setNeedsForce(false);
+              }}
+              className={inputClass}
+            >
+              {COHORTS.map((c) => (
+                <option key={c.number} value={c.number}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
           {/* Pack */}
           <div>
             <label htmlFor="main-product" className={labelClass}>
@@ -271,7 +324,7 @@ export function CreateOrderModal({
               <option value="">— Nessuno (solo masterclass) —</option>
               {MAIN_PRODUCTS.map((p) => (
                 <option key={p.slug} value={p.slug}>
-                  {p.name} · {formatEUR(p.priceCents)}
+                  {p.name} · {formatEUR(priceOf(p))}
                 </option>
               ))}
             </select>

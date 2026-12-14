@@ -21,11 +21,12 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getPackBySlug, type AcademyProduct } from "@/lib/constants/packs";
+import { formatDeadline } from "@/lib/settings/deadlines";
 import {
-  getDeadlines,
-  formatDeadline,
-  DEFAULT_DEADLINES,
-} from "@/lib/settings/deadlines";
+  editionOf,
+  getEditionSettings,
+  loadCatalog,
+} from "@/lib/catalog/catalog";
 import { getWorkshopBySlug } from "@/lib/constants/workshops";
 import { getCourseBySlug } from "@/lib/constants/courses";
 import {
@@ -62,6 +63,8 @@ interface OrderRow {
   billing_email: string | null;
   created_at: string;
   updated_at: string;
+  /** Absent until migration 034 is applied. */
+  edition?: string | null;
 }
 
 interface TicketRow {
@@ -401,7 +404,7 @@ function NextSteps({
    Deposit balance card — shown after a caparra payment (no tickets yet)
 ─────────────────────────────────────────────────────────────── */
 function DepositBalanceCard({ deadlineIso }: { deadlineIso: string }) {
-  const deadline = formatDeadline(deadlineIso);
+  const deadline = deadlineIso ? formatDeadline(deadlineIso) : "";
   return (
     <section className="rounded-v27-card bg-v27-peach p-6 ring-2 ring-v27-orange sm:p-8">
       <Tag variant="orange">Prossimo passo · Saldo</Tag>
@@ -410,8 +413,14 @@ function DepositBalanceCard({ deadlineIso }: { deadlineIso: string }) {
       </h3>
       <p className="mt-2 text-[15px] leading-relaxed text-v27-ink/80">
         La caparra blocca il posto ma non genera ancora i ticket. Salda
-        l&apos;importo rimanente{" "}
-        <strong className="font-semibold">entro il {deadline}</strong>: lo
+        l&apos;importo rimanente
+        {deadline && (
+          <>
+            {" "}
+            <strong className="font-semibold">entro il {deadline}</strong>
+          </>
+        )}
+        : lo
         sconto di 500€ è già collegato al tuo account e verrà applicato
         automaticamente. Al pagamento riceverai i ticket QR.
       </p>
@@ -625,19 +634,25 @@ export function ConfermaContent() {
     "loading" | "polling" | "missing" | "notfound" | "ready"
   >(sessionId ? "loading" : "missing");
   const [copied, setCopied] = useState(false);
-  const [balanceDeadline, setBalanceDeadline] = useState(
-    DEFAULT_DEADLINES.depositBalance,
-  );
+  const [balanceDeadline, setBalanceDeadline] = useState("");
 
+  // Balance deadline of the order's own edition.
+  const orderEdition = order ? editionOf(order.edition) : null;
   useEffect(() => {
+    if (!orderEdition) return;
     let cancelled = false;
-    getDeadlines(createClient()).then((d) => {
-      if (!cancelled) setBalanceDeadline(d.depositBalance);
-    });
+    loadCatalog(createClient())
+      .then((c) => {
+        if (!cancelled)
+          setBalanceDeadline(
+            getEditionSettings(c, orderEdition).depositBalance ?? "",
+          );
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [orderEdition]);
 
   const startedAtRef = useRef<number>(Date.now());
 
@@ -650,9 +665,8 @@ export function ConfermaContent() {
       const supabase = createClient();
       const { data: orderRow } = await supabase
         .from("orders")
-        .select(
-          "id, status, amount_cents, tax_cents, pack_id, payment_plan, selected_workshop_ids, stripe_checkout_session_id, stripe_payment_intent_id, billing_name, billing_email, created_at, updated_at",
-        )
+        // "*": `edition` only exists once migration 034 is applied.
+        .select("*")
         .eq("stripe_checkout_session_id", sessionId)
         .maybeSingle();
 

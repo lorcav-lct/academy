@@ -1,9 +1,8 @@
 import { CalendarClock, Mail, Wallet } from "lucide-react";
-import { cohortName, EDITION } from "@/lib/constants/edition";
+import { cohortName } from "@/lib/constants/edition";
 import { DEPOSIT_PRICE_CENTS } from "@/lib/constants/packs";
 import { CREDENTIALS } from "@/lib/constants/masterclass-credentials";
 import type { Workshop } from "@/lib/constants/workshops";
-import { formatDeadline } from "@/lib/settings/deadlines";
 import type { PackOffer, PackPricing } from "@/lib/packs/offer";
 import { euro } from "../home/content";
 import { ButtonLink, display, ICON, Tag } from "../ui";
@@ -44,16 +43,19 @@ export function Price({
 export function EnrolmentNotice({
   offer,
   compact = false,
+  closed = offer.packClosed,
 }: {
   offer: PackOffer;
   compact?: boolean;
+  /** Override for a single bundle (defaults to the whole edition). */
+  closed?: boolean;
 }) {
-  if (offer.packClosed) {
+  if (closed) {
     return (
       <div className="grid gap-5 rounded-v27-card bg-v27-ink p-6 text-white sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center">
         <div>
           <Tag variant="orange">
-            {cohortName(EDITION)} · {EDITION.label}
+            {cohortName(offer.cohort)} · {offer.cohort.label}
           </Tag>
           <h2 className={display("mt-4 text-[clamp(28px,3vw,40px)]")}>
             {PACKS_PAGE.closedTitle}
@@ -79,20 +81,22 @@ export function EnrolmentNotice({
           <b className="font-semibold">
             caparra di {Math.round(DEPOSIT_PRICE_CENTS / 100)}€
           </b>{" "}
-          (IVA inclusa, non rimborsabile): versi il saldo entro il{" "}
-          {formatDeadline(offer.deadlines.depositBalance)}. Scegli la modalità
-          al checkout.
+          (IVA inclusa, non rimborsabile)
+          {offer.deadlines.depositBalance
+            ? `: versi il saldo entro il ${offer.deadlines.depositBalance}`
+            : ""}
+          . Scegli la modalità al checkout.
         </>
       ),
     },
-    {
+    offer.deadlines.packPurchase && {
       Icon: CalendarClock,
       // TODO(copy)
       text: (
         <>
           Iscrizioni ai pack aperte fino al{" "}
           <b className="font-semibold">
-            {formatDeadline(offer.deadlines.packPurchase)}
+            {offer.deadlines.packPurchase}
           </b>
           .
         </>

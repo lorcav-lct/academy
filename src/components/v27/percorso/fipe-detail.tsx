@@ -13,14 +13,13 @@ import {
   getWeekendHours,
   type FipeWeekend,
 } from "@/lib/constants/fipe-program";
-import { EDITION } from "@/lib/constants/edition";
 import {
   dateLabel,
   getCalendar,
   type CalendarEvent,
 } from "@/lib/constants/calendar";
 import { Reveal } from "../reveal";
-import { ButtonLink, ICON, Mark, SectionHead, Tag } from "../ui";
+import { ButtonLink, buttonClass, ICON, Mark, SectionHead, Tag } from "../ui";
 import { CtaBand, PageHeader, Section } from "../page-blocks";
 
 const ROMAN = ["I", "II", "III"];
@@ -44,10 +43,17 @@ export interface FipePricing {
 const euro = (cents: number) =>
   `€${new Intl.NumberFormat("it-IT", { maximumFractionDigits: 0 }).format(Math.round(cents / 100))}`;
 
+/** Edition the FIPE course is sold for (from the catalog). */
+export interface FipeSale {
+  edition: string;
+  label: string;
+  onSale: boolean;
+}
+
 /** FIPE sessions of the edition on sale, keyed by weekend number. */
-function sessionDates(): Map<number, CalendarEvent> {
+function sessionDates(edition: string): Map<number, CalendarEvent> {
   const map = new Map<number, CalendarEvent>();
-  for (const e of getCalendar(EDITION.number)) {
+  for (const e of getCalendar(edition)) {
     if (e.type !== "fipe") continue;
     const n = Number(e.slug.replace("fipe-", ""));
     if (!map.has(n)) map.set(n, e);
@@ -58,9 +64,11 @@ function sessionDates(): Map<number, CalendarEvent> {
 function PriceCard({
   pricing,
   dates,
+  sale,
 }: {
   pricing: FipePricing;
   dates: Map<number, CalendarEvent>;
+  sale: FipeSale;
 }) {
   const discounted = pricing.final < pricing.original;
   const provisional = [...dates.values()].some((e) => e.provisional);
@@ -123,17 +131,28 @@ function PriceCard({
       {provisional && (
         // TODO(copy)
         <p className="mt-2 text-xs text-v27-muted">
-          Date {EDITION.label} provvisorie, confermate all&apos;iscrizione.
+          Date {sale.label} provvisorie, confermate all&apos;iscrizione.
         </p>
       )}
 
-      <ButtonLink
-        href="/checkout?pack=fipe-personal-trainer"
-        variant="orange"
-        className="mt-5 w-full justify-center"
-      >
-        Acquista ora <ArrowRight {...ICON} />
-      </ButtonLink>
+      {sale.onSale ? (
+        <ButtonLink
+          href={`/checkout?pack=fipe-personal-trainer&edizione=${sale.edition}`}
+          variant="orange"
+          className="mt-5 w-full justify-center"
+        >
+          Acquista ora <ArrowRight {...ICON} />
+        </ButtonLink>
+      ) : (
+        <span
+          className={buttonClass(
+            "white",
+            "mt-5 w-full cursor-not-allowed justify-center opacity-60",
+          )}
+        >
+          Iscrizioni chiuse
+        </span>
+      )}
       <p className="mt-4 text-[13px] leading-relaxed text-v27-muted">
         Già{" "}
         <b className="font-semibold text-v27-ink">
@@ -229,8 +248,14 @@ function WeekendCard({
   );
 }
 
-export function FipeDetail({ pricing }: { pricing: FipePricing }) {
-  const dates = sessionDates();
+export function FipeDetail({
+  pricing,
+  sale,
+}: {
+  pricing: FipePricing;
+  sale: FipeSale;
+}) {
+  const dates = sessionDates(sale.edition);
   const facts = [
     { value: FIPE_PROGRAM_META.weekends, unit: "Weekend in presenza" },
     { value: FIPE_PROGRAM_META.daysTotal, unit: "Giornate" },
@@ -269,7 +294,7 @@ export function FipeDetail({ pricing }: { pricing: FipePricing }) {
             </ButtonLink>
           </>
         }
-        aside={<PriceCard pricing={pricing} dates={dates} />}
+        aside={<PriceCard pricing={pricing} dates={dates} sale={sale} />}
       />
 
       <dl className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -313,7 +338,7 @@ export function FipeDetail({ pricing }: { pricing: FipePricing }) {
           variazioni organizzative; calendario e sede vengono confermati in fase
           di iscrizione.{" "}
           <Link
-            href={`/calendario?edizione=${EDITION.number}&tipo=fipe`}
+            href={`/calendario?edizione=${sale.edition}&tipo=fipe`}
             className="font-semibold text-v27-ink underline underline-offset-2"
           >
             Vedi nel calendario

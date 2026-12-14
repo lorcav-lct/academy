@@ -7,8 +7,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { COURSES } from "@/lib/constants/courses";
-import { cohortName, EDITION } from "@/lib/constants/edition";
-import { getBundles, type AcademyProduct } from "@/lib/constants/packs";
+import { cohortName } from "@/lib/constants/edition";
+import { type AcademyProduct } from "@/lib/constants/packs";
 import type { PackOffer } from "@/lib/packs/offer";
 import { Reveal } from "../reveal";
 import { ButtonLink, ICON, Mark, SectionHead, Tag } from "../ui";
@@ -42,13 +42,13 @@ function PriceCard({
       <p className="mt-2 text-[13px] text-v27-muted">
         Pagamento rateale disponibile · Iscrizione vincolata? No.
       </p>
-      {!offer.packClosed && (
+      {!offer.closed[pack.slug] && (
         <div className="mt-4">
           <EnrolmentNotice offer={offer} compact />
         </div>
       )}
       <div className="mt-5">
-        {offer.packClosed ? (
+        {offer.closed[pack.slug] ? (
           <ButtonLink href="#iscrizione" variant="white" className="w-full">
             {/* TODO(copy) */}
             Iscrizioni chiuse · lista d&apos;attesa
@@ -61,6 +61,7 @@ function PriceCard({
         ) : (
           <PackBuyButton
             packSlug={pack.slug}
+            edition={offer.edition}
             label={`Scegli ${pack.name}`}
             closed={false}
             className="w-full"
@@ -83,14 +84,14 @@ export function PackDetail({
   const blocks = [...COURSES]
     .filter((c) => c.type === "block")
     .sort((a, b) => a.sortOrder - b.sortOrder);
-  const others = getBundles().filter((b) => b.slug !== pack.slug);
+  const others = offer.bundles.filter((b) => b.slug !== pack.slug);
   const hasFipe = pack.includes.some((i) => i.includes("FIPE"));
 
   return (
     <>
       <PageHeader
         back={{ href: "/pack", label: "Tutti i pack" }}
-        eyebrow={`${cohortName(EDITION)} · ${EDITION.label} — Solo ${EDITION.seats} posti`}
+        eyebrow={`${cohortName(offer.cohort)} · ${offer.cohort.label} — Solo ${offer.cohort.seats} posti`}
         title={
           <>
             Pack <Mark>{pack.name}.</Mark>
@@ -207,7 +208,7 @@ export function PackDetail({
               className="group flex flex-col rounded-v27-card bg-v27-surface p-6 shadow-v27-ring transition hover:shadow-v27-lift"
             >
               <span className="text-[13px] text-v27-muted">
-                Blocco {["I", "II", "III"][i]} · {EDITION.seasons[c.slug]}
+                Blocco {["I", "II", "III"][i]} · {offer.cohort.seasons[c.slug]}
               </span>
               <span className="mt-2 font-grotesk text-[28px] font-semibold leading-none">
                 {c.blockName}
@@ -251,8 +252,8 @@ export function PackDetail({
       </Section>
 
       <Section id="iscrizione" labelledBy="iscrizione-t">
-        {offer.packClosed ? (
-          <EnrolmentNotice offer={offer} />
+        {offer.closed[pack.slug] ? (
+          <EnrolmentNotice offer={offer} closed />
         ) : picks > 0 ? (
           <>
             <Reveal>
@@ -268,10 +269,11 @@ export function PackDetail({
             </Reveal>
             <MasterclassPicker
               packSlug={pack.slug}
+              edition={offer.edition}
               packName={pack.name}
               count={picks}
               options={masterclassOptions(offer.workshops)}
-              closed={offer.packClosed}
+              closed={offer.closed[pack.slug]}
             />
           </>
         ) : (
@@ -289,8 +291,9 @@ export function PackDetail({
             </div>
             <PackBuyButton
               packSlug={pack.slug}
+              edition={offer.edition}
               label={`Scegli ${pack.name}`}
-              closed={offer.packClosed}
+              closed={offer.closed[pack.slug]}
             />
           </div>
         )}

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { decryptPayload } from "@/lib/qr/encrypt";
 import { getProductBySlug } from "@/lib/constants/packs";
+import { editionLabel } from "@/lib/catalog/catalog";
 
 type QrPayload = {
   ticketId: string;
@@ -107,6 +108,11 @@ export async function POST(request: NextRequest) {
     const ticketName =
       payload?.courseName || getTicketProductName(ticket.course_id);
     const productSlug = (ticket.course_id as string | null) ?? "";
+    // Same product, different year: the operator must see which edition.
+    const displayName =
+      ticket.edition !== undefined
+        ? `${ticketName} · ${editionLabel(ticket.edition)}`
+        : ticketName;
 
     // Scanner filter: reject before touching the check-in ledger, so a wrong
     // scan never burns an entry. The operator can retry with allowMismatch.
@@ -130,7 +136,7 @@ export async function POST(request: NextRequest) {
             ticket: {
               id: ticket.id,
               userName: payload?.userName || ticket.user_id,
-              courseName: ticketName,
+              courseName: displayName,
               eventDate: payload?.eventDate || "",
               orderId: payload?.orderId || ticket.order_id,
             },
@@ -173,7 +179,7 @@ export async function POST(request: NextRequest) {
           ticket: {
             id: ticket.id,
             userName: payload?.userName || ticket.user_id,
-            courseName: ticketName,
+            courseName: displayName,
             eventDate: payload?.eventDate || "",
             orderId: payload?.orderId || ticket.order_id,
             usedEntries: used,
@@ -201,7 +207,7 @@ export async function POST(request: NextRequest) {
             error: "Gia registrato per questo evento",
             ticket: {
               userName: payload?.userName || ticket.user_id,
-              courseName: ticketName,
+              courseName: displayName,
               checkedInAt: existing,
               usedEntries: used,
               maxEntries,
@@ -246,7 +252,7 @@ export async function POST(request: NextRequest) {
       ticket: {
         id: ticket.id,
         userName: payload?.userName || ticket.user_id,
-        courseName: ticketName,
+        courseName: displayName,
         eventDate: payload?.eventDate || "",
         orderId: payload?.orderId || ticket.order_id,
         usedEntries: nextUsed,

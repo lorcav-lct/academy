@@ -22,15 +22,38 @@ import { getStripe } from "./client";
 import { findStripeProductBySlug } from "./products";
 import { DEPOSIT_PRICE_CENTS, getBundles } from "@/lib/constants/packs";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getDeadlines } from "@/lib/settings/deadlines";
+import {
+  editionOf,
+  getEditionSettings,
+  loadCatalog,
+} from "@/lib/catalog/catalog";
 
 const SOURCE = "academy-deposit-balance";
 
-/** Unix timestamp (seconds) for end-of-day at the configured balance deadline. */
-export async function balanceDeadlineUnix(): Promise<number> {
-  const { depositBalance } = await getDeadlines(createAdminClient());
+/**
+ * Unix timestamp (seconds) for end-of-day at the balance deadline of the
+ * deposit order's edition; undefined when that edition has no deadline (or it
+ * already passed: Stripe rejects an expiry in the past).
+ */
+export async function balanceDeadlineUnix(
+  depositOrderId: string,
+): Promise<number | undefined> {
+  const admin = createAdminClient();
+  const [{ data: order }, catalog] = await Promise.all([
+    // "*": `edition` only exists once migration 034 is applied.
+    admin.from("orders").select("*").eq("id", depositOrderId).maybeSingle(),
+    loadCatalog(admin),
+  ]);
+  const { depositBalance } = getEditionSettings(
+    catalog,
+    editionOf(order?.edition),
+  );
+  if (!depositBalance) return undefined;
   // Local Europe/Rome end of day; precision here is non-critical.
-  return Math.floor(new Date(`${depositBalance}T23:59:59`).getTime() / 1000);
+  const ts = Math.floor(
+    new Date(`${depositBalance}T23:59:59`).getTime() / 1000,
+  );
+  return ts * 1000 > Date.now() ? ts : undefined;
 }
 
 export interface DepositBalanceCoupon {
@@ -80,7 +103,7 @@ export async function createDepositBalanceCoupon(
 
   const promotionCode = await stripe.promotionCodes.create({
     coupon: coupon.id,
-    expires_at: await balanceDeadlineUnix(),
+    expires_at: await balanceDeadlineUnix(orderId),
     metadata: { source: SOURCE, order_id: orderId, pack_slug: packSlug },
   });
 
