@@ -4,7 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useInView } from "framer-motion";
 import Link from "next/link";
 import { useTheme } from "@/components/providers/theme-provider";
-import { MASTERCLASS_LOCATION, type Workshop } from "@/lib/constants/workshops";
+import {
+  MASTERCLASS_DIRECTIONS_URL,
+  MASTERCLASS_LOCATION,
+  type Workshop,
+} from "@/lib/constants/workshops";
 import { getMasterclassProducts } from "@/lib/constants/packs";
 import { getTeacherBySlug, type Teacher } from "@/lib/constants/teachers";
 import { TeacherPortrait } from "@/components/shared/teacher-portrait";
@@ -937,8 +941,21 @@ function HeroSection({
                 className="mt-0.5 text-[0.95rem] font-bold"
                 style={{ color: th }}
               >
-                {MASTERCLASS_LOCATION}
+                {workshop.venue
+                  ? `${workshop.venue} — ${MASTERCLASS_LOCATION}`
+                  : MASTERCLASS_LOCATION}
               </span>
+              {workshop.venue && (
+                <a
+                  href={MASTERCLASS_DIRECTIONS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 w-fit text-[0.62rem] font-bold uppercase tracking-[0.22em] underline underline-offset-4 transition-opacity hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                  style={{ color: ORANGE }}
+                >
+                  Indicazioni ↗
+                </a>
+              )}
             </div>
           </motion.div>
 
