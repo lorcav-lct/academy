@@ -22,10 +22,17 @@ export interface Workshop {
   international?: boolean;
   /** Fasce orarie della giornata, mostrate nella pagina detail sotto la sede. */
   schedule?: string[];
+  /** Nome della sede (es. "HQ Lacertosus"), mostrato prima dell'indirizzo
+   *  insieme al link "Indicazioni" verso Google Maps. */
+  venue?: string;
 }
 
 /** Sede unica di tutte le masterclass in presenza — mostrata sotto la data. */
 export const MASTERCLASS_LOCATION = "Via Benjamin Franklin 31, Parma";
+
+export const MASTERCLASS_DIRECTIONS_URL = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+  MASTERCLASS_LOCATION,
+)}`;
 
 export const WORKSHOPS: Workshop[] = [
   {
@@ -51,6 +58,8 @@ export const WORKSHOPS: Workshop[] = [
     date: "Sabato 23 Gennaio 2027",
     teacherSlugs: ["andrea-quarto"],
     trainerLabel: "Andrea Quarto",
+    venue: "HQ Lacertosus",
+    schedule: ["Ritrovo ore 8:45", "Inizio workshop ore 9:00"],
     sortOrder: 5,
     adminToggleable: true,
   },
