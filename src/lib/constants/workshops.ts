@@ -54,7 +54,7 @@ export const WORKSHOPS: Workshop[] = [
     subtitle:
       "Advanced Strength Programming — Programmazione dell'Allenamento della Forza",
     focus: "Tecnica avanzata di forza, programmazione e performance",
-    duration: "1-2 giornate",
+    duration: "1 giornata",
     date: "Sabato 23 Gennaio 2027",
     teacherSlugs: ["andrea-quarto"],
     trainerLabel: "Andrea Quarto",
